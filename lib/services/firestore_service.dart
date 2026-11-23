@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../models/reminder_settings.dart';
 import '../models/dose.dart';
 import '../models/medicine.dart';
 import '../models/senior.dart';
@@ -455,5 +456,35 @@ class FirestoreService {
           'recordedBy': user.uid,
           'updatedAt': FieldValue.serverTimestamp(),
         });
+  }
+
+  Stream<ReminderSettings> watchReminderSettings(String seniorId) {
+    return _db.collection('seniors').doc(seniorId).snapshots().map((snapshot) {
+      if (!snapshot.exists) {
+        throw StateError('Senior profile not found.');
+      }
+
+      final data = snapshot.data();
+
+      return ReminderSettings.fromMap(
+        data?['reminderSettings'] as Map<String, dynamic>?,
+      );
+    });
+  }
+
+  Future<void> updateReminderSettings({
+    required String seniorId,
+    required ReminderSettings settings,
+  }) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('You must be signed in.');
+    }
+
+    await _db.collection('seniors').doc(seniorId).update({
+      'reminderSettings': settings.toMap(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
   }
 }

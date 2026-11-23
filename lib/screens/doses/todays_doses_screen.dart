@@ -276,7 +276,12 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
   }
 
   Widget _doseCard(Dose dose) {
-    final color = _statusColor(dose.status);
+    final overdue = dose.isOverdue;
+
+    final displayStatus = overdue ? 'overdue' : dose.status;
+
+    final color = overdue ? Colors.deepOrange : _statusColor(dose.status);
+
     final isUpdating = _updatingDoseIds.contains(dose.id);
 
     return Card(
@@ -329,11 +334,15 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
 
                 Chip(
                   avatar: Icon(
-                    _statusIcon(dose.status),
+                    overdue
+                        ? Icons.warning_amber_outlined
+                        : _statusIcon(dose.status),
                     size: 16,
                     color: color,
                   ),
-                  label: Text(_statusLabel(dose.status)),
+                  label: Text(
+                    overdue ? 'Overdue' : _statusLabel(displayStatus),
+                  ),
                   backgroundColor: color.withValues(alpha: 0.10),
                   side: BorderSide.none,
                 ),
@@ -467,6 +476,10 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
               .where((dose) => dose.isPending)
               .length;
 
+          final overdueCount = todayDoses
+              .where((dose) => dose.isOverdue)
+              .length;
+
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -511,6 +524,35 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                   ),
                 ],
               ),
+
+              if (overdueCount > 0) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.deepOrange.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_outlined,
+                        color: Colors.deepOrange,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '$overdueCount pending dose(s) are overdue.',
+                          style: const TextStyle(
+                            color: Colors.deepOrange,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 24),
 

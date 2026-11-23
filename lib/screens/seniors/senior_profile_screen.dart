@@ -1,6 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'dart:async';
+
+import '../../services/notification_service.dart';
+import '../../services/dose_notification_coordinator.dart';
+import '../reminders/reminder_settings_screen.dart';
 import '../doses/dose_history_screen.dart';
 import '../doses/todays_doses_screen.dart';
 import '../medicines/medicine_list_screen.dart';
@@ -20,6 +25,7 @@ class SeniorProfileScreen extends StatefulWidget {
 
 class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profileStream;
+  DoseNotificationCoordinator? _notificationCoordinator;
 
   @override
   void initState() {
@@ -29,6 +35,11 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
         .collection('seniors')
         .doc(widget.senior.id)
         .snapshots();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _startNotificationSync();
+      }
+    });
   }
 
   Future<void> _archiveSenior(Senior senior) async {
@@ -79,6 +90,36 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to archive senior: $e')));
     }
+  }
+
+  Future<void> _startNotificationSync() async {
+    if (_notificationCoordinator != null) return;
+
+    try {
+      final granted = await NotificationService.instance.requestPermission();
+
+      if (!mounted || !granted) return;
+
+      final coordinator = DoseNotificationCoordinator(
+        seniorId: widget.senior.id,
+      );
+
+      _notificationCoordinator = coordinator;
+
+      await coordinator.start();
+    } catch (error) {
+      debugPrint('Failed to start notification sync: $error');
+    }
+  }
+
+  @override
+  void dispose() {
+    final coordinator = _notificationCoordinator;
+    if (coordinator != null) {
+      unawaited(coordinator.dispose());
+    }
+
+    super.dispose();
   }
 
   @override
@@ -354,6 +395,27 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                         },
                         icon: const Icon(Icons.history_outlined),
                         label: const Text('Dose History'),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ReminderSettingsScreen(
+                                seniorId: widget.senior.id,
+                                seniorName: widget.senior.name,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.notifications_outlined),
+                        label: const Text('Reminder Settings'),
                       ),
                     ),
 

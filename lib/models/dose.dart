@@ -53,6 +53,10 @@ class Dose {
 
   bool get isMissed => status == 'missed';
 
+  bool get isOverdue {
+    return isPending && scheduledAt.isBefore(DateTime.now());
+  }
+
   factory Dose.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
 
