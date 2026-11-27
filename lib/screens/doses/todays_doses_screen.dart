@@ -6,11 +6,13 @@ import '../../services/firestore_service.dart';
 class TodaysDosesScreen extends StatefulWidget {
   final String seniorId;
   final String seniorName;
+  final bool readOnly;
 
   const TodaysDosesScreen({
     super.key,
     required this.seniorId,
     required this.seniorName,
+    this.readOnly = false,
   });
 
   @override
@@ -165,7 +167,9 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
   }
 
   Future<void> _markTaken(Dose dose) async {
-    if (_updatingDoseIds.contains(dose.id) || !dose.isPending) {
+    if (widget.readOnly ||
+        _updatingDoseIds.contains(dose.id) ||
+        !dose.isPending) {
       return;
     }
 
@@ -196,7 +200,12 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
       },
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true ||
+        !mounted ||
+        widget.readOnly ||
+        _updatingDoseIds.contains(dose.id)) {
+      return;
+    }
 
     setState(() {
       _updatingDoseIds.add(dose.id);
@@ -229,7 +238,9 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
   }
 
   Future<void> _markSkipped(Dose dose) async {
-    if (_updatingDoseIds.contains(dose.id) || !dose.isPending) {
+    if (widget.readOnly ||
+        _updatingDoseIds.contains(dose.id) ||
+        !dose.isPending) {
       return;
     }
 
@@ -242,7 +253,12 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
       },
     );
 
-    if (reason == null || !mounted) return;
+    if (reason == null ||
+        !mounted ||
+        widget.readOnly ||
+        _updatingDoseIds.contains(dose.id)) {
+      return;
+    }
 
     setState(() {
       _updatingDoseIds.add(dose.id);
@@ -358,8 +374,8 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
               ),
             ],
 
-            // Action buttons appear only for Pending
-            if (dose.isPending) ...[
+            // Action buttons appear only for writable pending doses
+            if (!widget.readOnly && dose.isPending) ...[
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
@@ -491,6 +507,25 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                 ),
               ),
 
+              if (widget.readOnly) ...[
+                const SizedBox(height: 8),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 18,
+                      color: Color(0xFF0F766E),
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Read-only access',
+                        style: TextStyle(color: Color(0xFF0F766E)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 6),
 
               Text(
@@ -570,24 +605,28 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.event_available_outlined,
                         size: 44,
                         color: Colors.grey,
                       ),
-                      SizedBox(height: 12),
-                      Text(
+                      const SizedBox(height: 12),
+                      const Text(
                         'No doses scheduled for today.',
                         textAlign: TextAlign.center,
                       ),
-                      SizedBox(height: 6),
+                      const SizedBox(height: 6),
                       Text(
-                        'Generate doses from the '
-                        'medicine schedule first.',
+                        widget.readOnly
+                            ? 'Doses will appear here when scheduled by the caregiver.'
+                            : 'Generate doses from the medicine schedule first.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.black54, fontSize: 12),
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),

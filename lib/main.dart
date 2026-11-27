@@ -3,10 +3,19 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:provider/provider.dart';
 
-import 'screens/seniors/seniors_list_screen.dart';
 import 'firebase_options.dart';
+
+import 'models/app_user.dart';
+
 import 'providers/auth_provider.dart';
+import 'providers/membership_provider.dart';
+
 import 'screens/auth/login_screen.dart';
+
+import 'screens/home/caregiver_home_screen.dart';
+import 'screens/home/family_home_screen.dart';
+import 'screens/home/senior_home_screen.dart';
+import 'screens/home/standard_home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,8 +30,73 @@ Future<void> main() async {
   );
 }
 
-class PillPaalalaApp extends StatelessWidget {
+class PillPaalalaApp extends StatefulWidget {
   const PillPaalalaApp({super.key});
+
+  @override
+  State<PillPaalalaApp> createState() => _PillPaalalaAppState();
+}
+
+class _PillPaalalaAppState extends State<PillPaalalaApp> {
+  late final Stream<User?> _authStream;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _authStream = context.read<AuthProvider>().authStateChanges;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: _authStream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const AppShell(
+            key: ValueKey('auth-error'),
+            home: Scaffold(body: Center(child: Text('Authentication error.'))),
+          );
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const AppShell(
+            key: ValueKey('loading'),
+            home: LoadingScreen(),
+          );
+        }
+
+        final user = snapshot.data;
+
+        // Unauthenticated session.
+        if (user == null) {
+          return const AppShell(
+            key: ValueKey('signed-out'),
+            home: LoginScreen(),
+          );
+        }
+
+        // Authenticated session.
+        // Each user receives a separate provider
+        // and navigation stack.
+        return ChangeNotifierProvider(
+          key: ValueKey('session-${user.uid}'),
+          create: (_) => MembershipProvider()..startListening(),
+          child: AppShell(
+            key: ValueKey('app-${user.uid}'),
+            home: UserHomeLoader(key: ValueKey(user.uid), uid: user.uid),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// Shared application configuration.
+class AppShell extends StatelessWidget {
+  final Widget home;
+
+  const AppShell({super.key, required this.home});
 
   @override
   Widget build(BuildContext context) {
@@ -33,43 +107,12 @@ class PillPaalalaApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E)),
         useMaterial3: true,
       ),
-      home: const AuthGate(),
+      home: home,
     );
   }
 }
 
-class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.read<AuthProvider>();
-
-    return StreamBuilder<User?>(
-      stream: auth.authStateChanges,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingScreen();
-        }
-
-        if (snapshot.hasError) {
-          return const Scaffold(
-            body: Center(child: Text('Authentication error.')),
-          );
-        }
-
-        final user = snapshot.data;
-
-        if (user == null) {
-          return const LoginScreen();
-        }
-
-        return UserHomeLoader(key: ValueKey(user.uid), uid: user.uid);
-      },
-    );
-  }
-}
-
+// Loads the authenticated user's Firestore profile.
 class UserHomeLoader extends StatefulWidget {
   final String uid;
 
@@ -80,7 +123,7 @@ class UserHomeLoader extends StatefulWidget {
 }
 
 class _UserHomeLoaderState extends State<UserHomeLoader> {
-  late Future<dynamic> _profileFuture;
+  late Future<AppUser?> _profileFuture;
 
   @override
   void initState() {
@@ -89,12 +132,48 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
   }
 
   void _loadProfile() {
-    _profileFuture = context.read<AuthProvider>().getUserProfile(widget.uid);
+    _profileFuture = _fetchProfile();
+  }
+
+  Future<AppUser?> _fetchProfile() async {
+    final auth = context.read<AuthProvider>();
+
+    // Registration may create the Firebase Auth
+    // account before its Firestore profile exists.
+    for (int attempt = 0; attempt < 5; attempt++) {
+      if (!mounted) {
+        return null;
+      }
+
+      final profile = await auth.getUserProfile(widget.uid);
+
+      if (profile != null) {
+        return profile;
+      }
+
+      if (attempt < 4) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> _logout() async {
+    try {
+      await context.read<AuthProvider>().logout();
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to log out. Please try again.')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
+    return FutureBuilder<AppUser?>(
       future: _profileFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
@@ -109,16 +188,26 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Unable to load your profile.'),
+                    const Icon(Icons.error_outline, size: 48),
+
                     const SizedBox(height: 16),
+
+                    const Text(
+                      'Unable to load your profile.',
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 16),
+
                     FilledButton(
                       onPressed: () {
                         setState(_loadProfile);
                       },
                       child: const Text('Retry'),
                     ),
+
                     TextButton(
-                      onPressed: () => context.read<AuthProvider>().logout(),
+                      onPressed: _logout,
                       child: const Text('Log Out'),
                     ),
                   ],
@@ -128,69 +217,96 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
           );
         }
 
-        final profile = snapshot.data!;
-
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('PillPaalala'),
-            actions: [
-              IconButton(
-                tooltip: 'Log Out',
-                icon: const Icon(Icons.logout),
-                onPressed: () => context.read<AuthProvider>().logout(),
-              ),
-            ],
-          ),
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.check_circle,
-                  size: 75,
-                  color: Color(0xFF0F766E),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Welcome, ${profile.displayName}!',
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  profile.accountType == 'senior'
-                      ? 'Senior Home'
-                      : 'Caregiver / Family Dashboard',
-                ),
-                const SizedBox(height: 20),
-                const Text('Authentication successful!'),
-
-                const SizedBox(height: 24),
-
-                if (profile.accountType == 'standard')
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const SeniorsListScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.people_outline),
-                    label: const Text('My Seniors'),
-                  ),
-              ],
-            ),
-          ),
-        );
+        return RoleBasedHome(profile: snapshot.data!);
       },
     );
   }
 }
 
+// Selects the correct home screen.
+class RoleBasedHome extends StatelessWidget {
+  final AppUser profile;
+
+  const RoleBasedHome({super.key, required this.profile});
+
+  Future<void> _logout(BuildContext context) async {
+    final authProvider = context.read<AuthProvider>();
+
+    try {
+      await authProvider.logout();
+
+      // The authentication stream automatically
+      // disposes the previous user session.
+    } catch (_) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to log out. Please try again.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    switch (profile.accountType) {
+      case AppUser.caregiverType:
+        return CaregiverHomeScreen(
+          displayName: profile.displayName,
+          onLogout: () => _logout(context),
+        );
+
+      case AppUser.familyType:
+        return FamilyHomeScreen(
+          displayName: profile.displayName,
+          onLogout: () => _logout(context),
+        );
+
+      case AppUser.seniorType:
+        return SeniorHomeScreen(
+          displayName: profile.displayName,
+          onLogout: () => _logout(context),
+        );
+
+      // Temporary compatibility for existing accounts.
+      case AppUser.legacyStandardType:
+        return StandardHomeScreen(
+          displayName: profile.displayName,
+          onLogout: () => _logout(context),
+        );
+
+      default:
+        return Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.warning_amber_rounded, size: 48),
+
+                  const SizedBox(height: 16),
+
+                  const Text(
+                    'Invalid account type.',
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  FilledButton(
+                    onPressed: () => _logout(context),
+                    child: const Text('Log Out'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+    }
+  }
+}
+
+// Shared loading screen.
 class LoadingScreen extends StatelessWidget {
   const LoadingScreen({super.key});
 

@@ -1,7 +1,19 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AppUser {
+  static const String caregiverType = 'caregiver';
+  static const String familyType = 'family';
+  static const String seniorType = 'senior';
+
+  // Temporary compatibility with existing accounts.
+  static const String legacyStandardType = 'standard';
+
+  static const List<String> registrationAccountTypes = [
+    caregiverType,
+    familyType,
+    seniorType,
+  ];
+
   final String uid;
   final String displayName;
   final String email;
@@ -22,10 +34,43 @@ class AppUser {
     required this.createdAt,
   });
 
-  factory AppUser.fromDoc(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
-    final data = doc.data()!;
+  // Account role helpers.
+  bool get isCaregiver => accountType == caregiverType;
+
+  bool get isFamily => accountType == familyType;
+
+  bool get isSenior => accountType == seniorType;
+
+  bool get isLegacyStandard => accountType == legacyStandardType;
+
+  bool get hasValidAccountType =>
+      registrationAccountTypes.contains(accountType) || isLegacyStandard;
+
+  String get roleLabel {
+    switch (accountType) {
+      case caregiverType:
+        return 'Caregiver';
+
+      case familyType:
+        return 'Family';
+
+      case seniorType:
+        return 'Senior';
+
+      case legacyStandardType:
+        return 'Standard (Legacy)';
+
+      default:
+        return 'Unknown';
+    }
+  }
+
+  factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+
+    if (data == null) {
+      throw StateError('User profile not found.');
+    }
 
     return AppUser(
       uid: doc.id,

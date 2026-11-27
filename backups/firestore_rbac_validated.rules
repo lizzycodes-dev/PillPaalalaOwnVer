@@ -1,0 +1,573 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================
+    // HELPER FUNCTIONS
+    // ========================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function seniorPath(seniorId) {
+      return /databases/$(database)/documents/seniors/$(seniorId);
+    }
+
+    function memberPath(seniorId, uid) {
+      return /databases/$(database)/documents/seniors/$(seniorId)/members/$(uid);
+    }
+
+    function membershipPath(uid, seniorId) {
+      return /databases/$(database)/documents/users/$(uid)/memberships/$(seniorId);
+    }
+
+    function isCaregiverAccount(uid) {
+      return signedIn()
+        && exists(
+          /databases/$(database)/documents/users/$(uid)
+        )
+        && get(
+          /databases/$(database)/documents/users/$(uid)
+        ).data.accountType in ['caregiver', 'standard'];
+    }
+
+    function validCaregiverSetup(seniorId, uid) {
+      return getAfter(seniorPath(seniorId)).data.createdBy == uid
+        && getAfter(memberPath(seniorId, uid)).data.role == 'caregiver'
+        && getAfter(membershipPath(uid, seniorId)).data.role == 'caregiver';
+    }
+
+    // ========================================
+    // ROLE-BASED ACCESS CONTROL
+    // ========================================
+
+    function hasRole(seniorId, roles) {
+      return signedIn()
+        && exists(memberPath(seniorId, request.auth.uid))
+        && get(memberPath(seniorId, request.auth.uid)).data.role in roles
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountType
+          == get(memberPath(seniorId, request.auth.uid)).data.role;
+    }
+
+    function isSeniorOwner(seniorId) {
+      return signedIn()
+        && isCaregiverAccount(request.auth.uid)
+        && exists(seniorPath(seniorId))
+        && get(seniorPath(seniorId)).data.createdBy == request.auth.uid;
+    }
+
+    function isActiveSenior(seniorId) {
+      return signedIn()
+        && exists(seniorPath(seniorId))
+        && get(seniorPath(seniorId)).data.archived == false;
+    }
+
+    function canViewSenior(seniorId) {
+      return isSeniorOwner(seniorId)
+        || (isActiveSenior(seniorId)
+          && hasRole(seniorId, ['family', 'senior']));
+    }
+
+    function canRecordDose(seniorId) {
+      return isActiveSenior(seniorId)
+        && (isSeniorOwner(seniorId) || hasRole(seniorId, ['senior']));
+    }
+
+    // ========================================
+    // USERS
+    // ========================================
+
+    match /users/{uid} {
+
+      allow create: if isOwner(uid)
+        && request.resource.data.accountType
+          in ['caregiver', 'family', 'senior'];
+
+      allow read: if isOwner(uid);
+
+      allow update, delete: if false;
+
+      // User's senior memberships
+      match /memberships/{seniorId} {
+
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && isCaregiverAccount(uid)
+          && !exists(seniorPath(seniorId))
+          && request.resource.data.role == 'caregiver'
+          && request.resource.data.keys().hasOnly([
+            'role',
+            'seniorName',
+            'joinedAt'
+          ])
+          && validCaregiverSetup(seniorId, uid);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ========================================
+    // SENIOR PROFILES
+    // ========================================
+
+    match /seniors/{seniorId} {
+
+      allow create: if signedIn()
+        && isCaregiverAccount(request.auth.uid)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.archived == false
+        && validCaregiverSetup(
+          seniorId,
+          request.auth.uid
+        );
+
+      allow read: if signedIn()
+        && isCaregiverAccount(request.auth.uid)
+        && resource.data.createdBy == request.auth.uid;
+
+      // Invited members retrieve their linked profile by document ID.
+      allow get: if signedIn()
+        && resource.data.archived == false
+        && hasRole(seniorId, ['family', 'senior']);
+
+      // Edit, archive, and restore senior
+      allow update: if signedIn()
+        && isCaregiverAccount(request.auth.uid)
+        && resource.data.createdBy == request.auth.uid
+        && (
+          // Edit senior information
+          (
+            request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly([
+                'name',
+                'birthYear',
+                'notes',
+                'emergencyContact',
+                'updatedAt'
+              ])
+            && resource.data.archived == false
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 100
+            && (
+              !('birthYear' in request.resource.data)
+              || request.resource.data.birthYear == null
+              || (
+                request.resource.data.birthYear is int
+                && request.resource.data.birthYear >= 1900
+                && request.resource.data.birthYear <= 2100
+              )
+            )
+          )
+
+          ||
+
+          // Archive or restore senior
+          (
+            request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly([
+                'archived',
+                'archivedAt',
+                'updatedAt'
+              ])
+            && request.resource.data.archived is bool
+            && request.resource.data.archived
+                != resource.data.archived
+            && (
+              (
+                request.resource.data.archived == true
+                && request.resource.data.archivedAt is timestamp
+              )
+              ||
+              (
+                request.resource.data.archived == false
+                && request.resource.data.archivedAt == null
+              )
+            )
+          )
+        )
+        && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if false;
+
+function validReminderSettings() {
+  let settings =
+    request.resource.data.reminderSettings;
+
+  return settings is map
+    && settings.keys().hasAll([
+      'enabled',
+      'gracePeriodMinutes'
+    ])
+    && settings.keys().hasOnly([
+      'enabled',
+      'gracePeriodMinutes'
+    ])
+    && settings.enabled is bool
+    && settings.gracePeriodMinutes in [
+      0, 5, 10, 15, 30, 60
+    ];
+}
+
+allow update: if request.auth != null
+  && isCaregiverAccount(request.auth.uid)
+        && resource.data.createdBy == request.auth.uid
+  && resource.data.archived == false
+  && request.resource.data.diff(resource.data)
+      .affectedKeys()
+      .hasOnly(['reminderSettings', 'updatedAt'])
+  && request.resource.data.updatedAt == request.time
+  && validReminderSettings();
+
+
+      // ========================================
+      // DOSE TRACKING
+      // ========================================
+
+      match /doses/{doseId} {
+
+        function isDoseCaregiver() {
+          return isSeniorOwner(seniorId);
+        }
+
+        function doseSeniorIsActive() {
+          return get(seniorPath(seniorId)).data.archived
+              == false;
+        }
+
+        function validDose() {
+          return request.resource.data.keys().hasAll([
+              'medicineId',
+              'medicineName',
+              'doseNote',
+              'scheduledAt',
+              'status',
+              'takenAt',
+              'skippedAt',
+              'skipReason',
+              'recordedBy',
+              'createdAt',
+              'updatedAt'
+            ])
+            && request.resource.data.keys().hasOnly([
+              'medicineId',
+              'medicineName',
+              'doseNote',
+              'scheduledAt',
+              'status',
+              'takenAt',
+              'skippedAt',
+              'skipReason',
+              'recordedBy',
+              'createdAt',
+              'updatedAt'
+            ])
+
+            && request.resource.data.medicineId is string
+            && request.resource.data.medicineId.size() > 0
+
+            && request.resource.data.medicineName is string
+            && request.resource.data.medicineName.size() > 0
+
+            && (
+              request.resource.data.doseNote == null
+              || request.resource.data.doseNote is string
+            )
+
+            && request.resource.data.scheduledAt is timestamp
+
+            && request.resource.data.status in [
+              'pending',
+              'taken',
+              'skipped',
+              'missed'
+            ]
+
+            && (
+              request.resource.data.takenAt == null
+              || request.resource.data.takenAt is timestamp
+            )
+
+            && (
+              request.resource.data.skippedAt == null
+              || request.resource.data.skippedAt is timestamp
+            )
+
+            && (
+              request.resource.data.skipReason == null
+              || request.resource.data.skipReason is string
+            )
+
+            && (
+              request.resource.data.recordedBy == null
+              || request.resource.data.recordedBy is string
+            )
+
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp;
+        }
+
+        // Read dose records belonging to the senior.
+        allow read: if canViewSenior(seniorId);
+
+        // Create a new pending dose.
+        allow create: if isDoseCaregiver()
+          && doseSeniorIsActive()
+          && validDose()
+          && exists(
+            /databases/$(database)/documents/seniors/$(seniorId)/medicines/$(request.resource.data.medicineId)
+          )
+          && request.resource.data.status == 'pending'
+          && request.resource.data.takenAt == null
+          && request.resource.data.skippedAt == null
+          && request.resource.data.skipReason == null
+          && request.resource.data.recordedBy == null
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Record a pending dose as taken or skipped.
+        allow update: if canRecordDose(seniorId)
+          && validDose()
+
+          // Only a pending dose may be completed.
+          && resource.data.status == 'pending'
+
+          // Preserve original schedule information.
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'status',
+              'takenAt',
+              'skippedAt',
+              'skipReason',
+              'recordedBy',
+              'updatedAt'
+            ])
+
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.recordedBy == request.auth.uid
+
+          && (
+            // Mark dose as taken.
+            (
+              request.resource.data.status == 'taken'
+              && request.resource.data.takenAt == request.time
+              && request.resource.data.skippedAt == null
+              && request.resource.data.skipReason == null
+            )
+
+            ||
+
+            // Mark dose as skipped.
+            (
+              request.resource.data.status == 'skipped'
+              && request.resource.data.skippedAt == request.time
+              && request.resource.data.takenAt == null
+            )
+          );
+
+allow delete: if isDoseCaregiver()
+  && doseSeniorIsActive()
+  && resource.data.status == 'pending'
+  && resource.data.scheduledAt is timestamp
+  && resource.data.scheduledAt > request.time;
+      }
+
+
+      // ========================================
+      // MEDICINES
+      // ========================================
+
+      match /medicines/{medicineId} {
+
+        function isCaregiver() {
+          return isSeniorOwner(seniorId);
+        }
+
+        function seniorIsActive() {
+          return get(seniorPath(seniorId)).data.archived
+              == false;
+        }
+
+        function validMedicine() {
+          return request.resource.data.keys().hasAll([
+              'name',
+              'times',
+              'days',
+              'paused',
+              'createdBy',
+              'createdAt',
+              'updatedAt'
+            ])
+            && request.resource.data.keys().hasOnly([
+              'name',
+              'form',
+              'doseNote',
+              'notes',
+              'times',
+              'days',
+              'startDate',
+              'endDate',
+              'paused',
+              'createdBy',
+              'createdAt',
+              'updatedAt'
+            ])
+
+            // Medicine name
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 100
+
+            // Optional medicine form
+            && (
+              !('form' in request.resource.data)
+              || request.resource.data.form == null
+              || request.resource.data.form is string
+            )
+
+            // Optional dosage instructions
+            && (
+              !('doseNote' in request.resource.data)
+              || request.resource.data.doseNote == null
+              || request.resource.data.doseNote is string
+            )
+
+            // Optional notes
+            && (
+              !('notes' in request.resource.data)
+              || request.resource.data.notes == null
+              || request.resource.data.notes is string
+            )
+
+            // Reminder times
+            && request.resource.data.times is list
+            && request.resource.data.times.size() > 0
+            && request.resource.data.times.size() <= 12
+
+            // Reminder days
+            && request.resource.data.days is list
+            && request.resource.data.days.size() > 0
+            && request.resource.data.days.size() <= 7
+            && request.resource.data.days.hasOnly([
+              1, 2, 3, 4, 5, 6, 7
+            ])
+
+            // Optional start date
+            && (
+              !('startDate' in request.resource.data)
+              || request.resource.data.startDate == null
+              || request.resource.data.startDate is timestamp
+            )
+
+            // Optional end date
+            && (
+              !('endDate' in request.resource.data)
+              || request.resource.data.endDate == null
+              || request.resource.data.endDate is timestamp
+            )
+
+            // Medicine status and ownership
+            && request.resource.data.paused is bool
+            && request.resource.data.createdBy is string
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp;
+        }
+
+        // Read medicines
+        allow read: if canViewSenior(seniorId);
+
+        // Create medicines
+        allow create: if isCaregiver()
+          && seniorIsActive()
+          && validMedicine()
+          && request.resource.data.createdBy
+              == request.auth.uid
+          && request.resource.data.paused == false
+          && request.resource.data.createdAt
+              == request.time
+          && request.resource.data.updatedAt
+              == request.time;
+
+        // Edit, pause, and resume medicines
+        allow update: if isCaregiver()
+          && seniorIsActive()
+          && resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdBy
+              == resource.data.createdBy
+          && request.resource.data.createdAt
+              == resource.data.createdAt
+          && request.resource.data.updatedAt
+              == request.time
+          && validMedicine()
+          && (
+            // Edit medicine information and schedule
+            (
+              request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasOnly([
+                  'name',
+                  'form',
+                  'doseNote',
+                  'notes',
+                  'times',
+                  'days',
+                  'startDate',
+                  'endDate',
+                  'updatedAt'
+                ])
+            )
+
+            ||
+
+            // Pause or resume medicine
+            (
+              request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasOnly([
+                  'paused',
+                  'updatedAt'
+                ])
+              && request.resource.data.paused
+                  != resource.data.paused
+            )
+          );
+
+        allow delete: if false;
+      }
+
+      // ========================================
+      // SENIOR MEMBERS
+      // ========================================
+
+      match /members/{uid} {
+
+        allow read: if isSeniorOwner(seniorId);
+
+        allow create: if isOwner(uid)
+          && isCaregiverAccount(uid)
+          && !exists(seniorPath(seniorId))
+          && request.resource.data.role == 'caregiver'
+          && request.resource.data.keys().hasOnly([
+            'role',
+            'displayName',
+            'joinedAt'
+          ])
+          && validCaregiverSetup(seniorId, uid);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

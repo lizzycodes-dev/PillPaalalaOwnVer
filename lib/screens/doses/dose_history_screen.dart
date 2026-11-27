@@ -347,7 +347,7 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 1.8,
+                mainAxisExtent: 125,
                 children: [
                   _summaryCard(
                     label: 'Scheduled',

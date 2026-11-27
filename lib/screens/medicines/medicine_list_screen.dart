@@ -8,11 +8,13 @@ import '../../services/dose_generator_service.dart';
 class MedicineListScreen extends StatefulWidget {
   final String seniorId;
   final String seniorName;
+  final bool readOnly;
 
   const MedicineListScreen({
     super.key,
     required this.seniorId,
     required this.seniorName,
+    this.readOnly = false,
   });
 
   @override
@@ -28,12 +30,15 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
   String _searchQuery = '';
   String _selectedFilter = 'All';
 
+  bool _generatingDoses = false;
+
   static const Color _primaryColor = Color(0xFF0F766E);
   static const Color _backgroundColor = Color(0xFFF6F8F5);
 
   @override
   void initState() {
     super.initState();
+
     _medicineStream = _service.watchMedicines(widget.seniorId);
   }
 
@@ -93,7 +98,9 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
           child: Column(
             children: [
               Icon(icon, color: _primaryColor),
+
               const SizedBox(height: 8),
+
               Text(
                 '$count',
                 style: const TextStyle(
@@ -101,6 +108,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               Text(label, style: const TextStyle(fontSize: 12)),
             ],
           ),
@@ -125,7 +133,9 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                   backgroundColor: Color(0xFFD6EEE9),
                   child: Icon(Icons.medication_outlined, color: _primaryColor),
                 ),
+
                 const SizedBox(width: 12),
+
                 Expanded(
                   child: Text(
                     medicine.name,
@@ -135,6 +145,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                     ),
                   ),
                 ),
+
                 Chip(
                   label: Text(medicine.paused ? 'Paused' : 'Active'),
                   backgroundColor: medicine.paused
@@ -144,23 +155,30 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
               ],
             ),
 
+            // Medicine form
             if (medicine.form != null && medicine.form!.isNotEmpty) ...[
               const SizedBox(height: 12),
+
               Text('Form: ${medicine.form}'),
             ],
 
+            // Dosage instructions
             if (medicine.doseNote != null && medicine.doseNote!.isNotEmpty) ...[
               const SizedBox(height: 6),
+
               Text('Dosage: ${medicine.doseNote}'),
             ],
 
             const SizedBox(height: 12),
 
+            // Reminder times
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(Icons.access_time, size: 20, color: _primaryColor),
+
                 const SizedBox(width: 8),
+
                 Expanded(
                   child: Text(times.isEmpty ? 'No reminder times' : times),
                 ),
@@ -169,6 +187,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
             const SizedBox(height: 8),
 
+            // Scheduled days
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -177,57 +196,67 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                   size: 20,
                   color: _primaryColor,
                 ),
+
                 const SizedBox(width: 8),
+
                 Expanded(child: Text(_formatDays(medicine.days))),
               ],
             ),
 
+            // Additional medicine notes
             if (medicine.notes != null && medicine.notes!.isNotEmpty) ...[
               const SizedBox(height: 12),
+
               Text(
                 'Notes: ${medicine.notes}',
                 style: const TextStyle(color: Colors.black54),
               ),
             ],
 
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 8),
+            // Caregiver-only actions
+            if (!widget.readOnly) ...[
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 8),
 
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _updatingMedicineIds.contains(medicine.id)
-                        ? null
-                        : () => _editMedicine(medicine),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Edit'),
-                  ),
-                ),
-
-                const SizedBox(width: 12),
-
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _updatingMedicineIds.contains(medicine.id)
-                        ? null
-                        : () => _toggleMedicinePaused(medicine),
-                    icon: Icon(
-                      medicine.paused ? Icons.play_arrow : Icons.pause,
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _updatingMedicineIds.contains(medicine.id)
+                          ? null
+                          : () => _editMedicine(medicine),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit'),
                     ),
-                    label: Text(medicine.paused ? 'Resume' : 'Pause'),
                   ),
-                ),
-              ],
-            ),
+
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _updatingMedicineIds.contains(medicine.id)
+                          ? null
+                          : () => _toggleMedicinePaused(medicine),
+                      icon: Icon(
+                        medicine.paused ? Icons.play_arrow : Icons.pause,
+                      ),
+                      label: Text(medicine.paused ? 'Resume' : 'Pause'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  // Caregiver-only: Add medicine
   Future<void> _openAddMedicine() async {
+    if (widget.readOnly) return;
+
     final created = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -248,17 +277,23 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _backgroundColor,
+
       appBar: AppBar(
         title: const Text('Medicines'),
         backgroundColor: _backgroundColor,
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddMedicine,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Medicine'),
-        backgroundColor: _primaryColor,
-        foregroundColor: Colors.white,
-      ),
+
+      // Hide Add Medicine for read-only users
+      floatingActionButton: widget.readOnly
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _openAddMedicine,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Medicine'),
+              backgroundColor: _primaryColor,
+              foregroundColor: Colors.white,
+            ),
+
       body: StreamBuilder<List<Medicine>>(
         stream: _medicineStream,
         builder: (context, snapshot) {
@@ -301,7 +336,13 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
           }).toList();
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              widget.readOnly ? 24 : 100,
+            ),
+
             children: [
               Text(
                 '${widget.seniorName}\'s Medicines',
@@ -311,26 +352,52 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 ),
               ),
 
+              // Read-only access indicator
+              if (widget.readOnly) ...[
+                const SizedBox(height: 8),
+
+                const Row(
+                  children: [
+                    Icon(Icons.shield_outlined, size: 18, color: _primaryColor),
+
+                    SizedBox(width: 8),
+
+                    Expanded(
+                      child: Text(
+                        'Read-only access',
+                        style: TextStyle(
+                          color: _primaryColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
               const SizedBox(height: 12),
 
-              OutlinedButton.icon(
-                onPressed: _generatingDoses ? null : _generateDoses,
-                icon: _generatingDoses
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.event_repeat),
-                label: Text(
-                  _generatingDoses
-                      ? 'Generating doses...'
-                      : 'Generate Next 7 Days',
+              // Caregiver-only: Generate doses
+              if (!widget.readOnly)
+                OutlinedButton.icon(
+                  onPressed: _generatingDoses ? null : _generateDoses,
+                  icon: _generatingDoses
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.event_repeat),
+                  label: Text(
+                    _generatingDoses
+                        ? 'Generating doses...'
+                        : 'Generate Next 7 Days',
+                  ),
                 ),
-              ),
 
               const SizedBox(height: 16),
 
+              // Medicine summary
               Row(
                 children: [
                   _summaryCard(
@@ -338,11 +405,13 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                     count: medicines.length,
                     icon: Icons.medication,
                   ),
+
                   _summaryCard(
                     label: 'Active',
                     count: activeCount,
                     icon: Icons.check_circle_outline,
                   ),
+
                   _summaryCard(
                     label: 'Paused',
                     count: pausedCount,
@@ -353,6 +422,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
               const SizedBox(height: 16),
 
+              // Search medicines
               TextField(
                 decoration: const InputDecoration(
                   hintText: 'Search medicines...',
@@ -360,12 +430,15 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                   border: OutlineInputBorder(),
                 ),
                 onChanged: (value) {
-                  setState(() => _searchQuery = value);
+                  setState(() {
+                    _searchQuery = value;
+                  });
                 },
               ),
 
               const SizedBox(height: 12),
 
+              // Medicine filters
               Wrap(
                 spacing: 8,
                 children: ['All', 'Active', 'Paused'].map((filter) {
@@ -383,31 +456,40 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
               const SizedBox(height: 16),
 
+              // Empty medicine list
               if (medicines.isEmpty)
-                const Center(
+                Center(
                   child: Padding(
-                    padding: EdgeInsets.all(32),
+                    padding: const EdgeInsets.all(32),
                     child: Column(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.medication_outlined,
                           size: 64,
                           color: _primaryColor,
                         ),
-                        SizedBox(height: 12),
-                        Text(
+
+                        const SizedBox(height: 12),
+
+                        const Text(
                           'No medicines added yet.',
                           style: TextStyle(fontSize: 16),
                         ),
-                        SizedBox(height: 6),
+
+                        const SizedBox(height: 6),
+
                         Text(
-                          'Tap Add Medicine to get started.',
+                          widget.readOnly
+                              ? 'Medicines will appear here '
+                                    'once added by the caregiver.'
+                              : 'Tap Add Medicine to get started.',
                           textAlign: TextAlign.center,
                         ),
                       ],
                     ),
                   ),
                 )
+              // No matching search results
               else if (filtered.isEmpty)
                 const Center(
                   child: Padding(
@@ -415,6 +497,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                     child: Text('No medicines match your search or filter.'),
                   ),
                 )
+              // Display medicine cards
               else
                 ...filtered.map(_medicineCard),
             ],
@@ -424,7 +507,10 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
     );
   }
 
+  // Caregiver-only: Edit medicine
   Future<void> _editMedicine(Medicine medicine) async {
+    if (widget.readOnly) return;
+
     final updated = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -433,22 +519,50 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
       ),
     );
 
-    if (!mounted) return;
+    if (!mounted || updated != true || widget.readOnly) {
+      return;
+    }
 
-    if (updated == true) {
+    try {
+      // Generate doses using the updated medicine schedule.
+      await DoseGeneratorService().generateDoses(
+        seniorId: widget.seniorId,
+        daysAhead: 7,
+      );
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Medicine updated successfully!')),
+        const SnackBar(
+          content: Text(
+            'Medicine updated and reminders refreshed successfully!',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Medicine saved, but reminder regeneration failed: $e'),
+        ),
       );
     }
   }
 
+  // Caregiver-only: Pause or resume medicine
   Future<void> _toggleMedicinePaused(Medicine medicine) async {
+    if (widget.readOnly || _updatingMedicineIds.contains(medicine.id)) {
+      return;
+    }
+
     final newPaused = !medicine.paused;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(newPaused ? 'Pause Medicine?' : 'Resume Medicine?'),
+
         content: Text(
           newPaused
               ? 'Pause reminders for ${medicine.name}? '
@@ -456,20 +570,31 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
               : 'Resume the saved reminder schedule '
                     'for ${medicine.name}?',
         ),
+
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
             child: const Text('Cancel'),
           ),
+
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
             child: Text(newPaused ? 'Pause' : 'Resume'),
           ),
         ],
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true ||
+        !mounted ||
+        widget.readOnly ||
+        _updatingMedicineIds.contains(medicine.id)) {
+      return;
+    }
 
     setState(() {
       _updatingMedicineIds.add(medicine.id);
@@ -481,6 +606,14 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
         medicineId: medicine.id,
         paused: newPaused,
       );
+
+      // Regenerate future doses when resuming.
+      if (!newPaused) {
+        await DoseGeneratorService().generateDoses(
+          seniorId: widget.seniorId,
+          daysAhead: 7,
+        );
+      }
 
       if (!mounted) return;
 
@@ -508,12 +641,13 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
     }
   }
 
-  bool _generatingDoses = false;
-
+  // Caregiver-only: Generate next seven days of doses
   Future<void> _generateDoses() async {
-    if (_generatingDoses) return;
+    if (widget.readOnly || _generatingDoses) return;
 
-    setState(() => _generatingDoses = true);
+    setState(() {
+      _generatingDoses = true;
+    });
 
     try {
       final count = await DoseGeneratorService().generateDoses(
@@ -539,7 +673,9 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
           .showSnackBar(SnackBar(content: Text('Dose generation failed: $e')));
     } finally {
       if (mounted) {
-        setState(() => _generatingDoses = false);
+        setState(() {
+          _generatingDoses = false;
+        });
       }
     }
   }

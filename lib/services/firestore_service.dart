@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
+import '../models/app_user.dart';
 import '../models/reminder_settings.dart';
 import '../models/dose.dart';
 import '../models/medicine.dart';
@@ -24,8 +26,14 @@ class FirestoreService {
 
     final userDoc = await _db.collection('users').doc(user.uid).get();
 
-    if (!userDoc.exists || userDoc.data()?['accountType'] != 'standard') {
-      throw Exception('Only standard accounts can create senior profiles.');
+    final accountType = userDoc.data()?['accountType'];
+
+    final canCreateSenior =
+        accountType == AppUser.caregiverType ||
+        accountType == AppUser.legacyStandardType;
+
+    if (!userDoc.exists || !canCreateSenior) {
+      throw Exception('Only caregiver accounts can create senior profiles.');
     }
 
     if (name.trim().isEmpty) {
@@ -328,6 +336,23 @@ class FirestoreService {
           'endDate': endDate == null ? null : Timestamp.fromDate(endDate),
           'updatedAt': FieldValue.serverTimestamp(),
         });
+
+    // Remove obsolete future pending doses after a schedule update.
+    try {
+      debugPrint('[MEDICINE UPDATE] Starting dose cleanup');
+
+      final deletedCount = await removeFuturePendingDoses(
+        seniorId: seniorId,
+        medicineId: medicineId,
+      );
+
+      debugPrint(
+        '[MEDICINE UPDATE] Deleted $deletedCount future pending doses',
+      );
+    } catch (e) {
+      debugPrint('[MEDICINE UPDATE] Dose cleanup failed: $e');
+      rethrow;
+    }
   }
 
   Future<void> setMedicinePaused({
@@ -341,12 +366,85 @@ class FirestoreService {
       throw Exception('You must be logged in.');
     }
 
-    await _db
-        .collection('seniors')
-        .doc(seniorId)
-        .collection('medicines')
-        .doc(medicineId)
-        .update({'paused': paused, 'updatedAt': FieldValue.serverTimestamp()});
+    final seniorRef = _db.collection('seniors').doc(seniorId);
+    final medicineRef = seniorRef.collection('medicines').doc(medicineId);
+
+    final seniorSnapshot = await seniorRef.get();
+
+    if (!seniorSnapshot.exists ||
+        seniorSnapshot.data()?['createdBy'] != user.uid) {
+      throw Exception('You cannot manage this senior.');
+    }
+
+    // Stop generating new doses while paused.
+    await medicineRef.update({
+      'paused': paused,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    if (paused) {
+      // Remove only future pending doses.
+      await removeFuturePendingDoses(
+        seniorId: seniorId,
+        medicineId: medicineId,
+      );
+    }
+  }
+
+  Future<int> removeFuturePendingDoses({
+    required String seniorId,
+    required String medicineId,
+  }) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('You must be logged in.');
+    }
+
+    final seniorRef = _db.collection('seniors').doc(seniorId);
+
+    final seniorSnapshot = await seniorRef.get();
+
+    if (!seniorSnapshot.exists ||
+        seniorSnapshot.data()?['createdBy'] != user.uid) {
+      throw Exception('You cannot manage this senior.');
+    }
+
+    final snapshot = await seniorRef
+        .collection('doses')
+        .where('medicineId', isEqualTo: medicineId)
+        .where('status', isEqualTo: 'pending')
+        .get();
+
+    final now = DateTime.now();
+    var deletedCount = 0;
+
+    // Firestore batches support a limited number of writes.
+    // Process documents in smaller groups.
+    const batchSize = 400;
+
+    final futureDocs = snapshot.docs.where((doc) {
+      final scheduledAt = doc.data()['scheduledAt'];
+
+      return scheduledAt is Timestamp && scheduledAt.toDate().isAfter(now);
+    }).toList();
+
+    for (var start = 0; start < futureDocs.length; start += batchSize) {
+      final end = (start + batchSize < futureDocs.length)
+          ? start + batchSize
+          : futureDocs.length;
+
+      final batch = _db.batch();
+
+      for (final doc in futureDocs.sublist(start, end)) {
+        batch.delete(doc.reference);
+      }
+
+      await batch.commit();
+      deletedCount += end - start;
+    }
+
+    return deletedCount;
   }
 
   Future<String> createDose({
@@ -430,6 +528,9 @@ class FirestoreService {
           'recordedBy': user.uid,
           'updatedAt': FieldValue.serverTimestamp(),
         });
+
+    debugPrint('[MEDICINE UPDATE] Updating medicine document');
+    debugPrint('[MEDICINE UPDATE] Medicine document updated');
   }
 
   Future<void> markDoseSkipped({

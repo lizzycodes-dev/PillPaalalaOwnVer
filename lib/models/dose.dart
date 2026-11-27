@@ -72,6 +72,11 @@ class Dose {
       throw FormatException('Dose ${doc.id} has an invalid $fieldName.');
     }
 
+    final createdAt = requiredDate(data['createdAt'], 'createdAt');
+
+    // Older or incomplete documents may not have updatedAt.
+    final updatedAt = optionalDate(data['updatedAt']) ?? createdAt;
+
     return Dose(
       id: doc.id,
       medicineId: data['medicineId'] as String,
@@ -83,8 +88,8 @@ class Dose {
       skippedAt: optionalDate(data['skippedAt']),
       skipReason: data['skipReason'] as String?,
       recordedBy: data['recordedBy'] as String?,
-      createdAt: requiredDate(data['createdAt'], 'createdAt'),
-      updatedAt: requiredDate(data['updatedAt'], 'updatedAt'),
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 

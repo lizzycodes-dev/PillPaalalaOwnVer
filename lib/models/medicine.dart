@@ -55,6 +55,13 @@ class Medicine {
       throw FormatException('Medicine ${doc.id} has an invalid $fieldName.');
     }
 
+    // createdAt must always be valid.
+    final createdAt = readRequiredDate(data['createdAt'], 'createdAt');
+
+    // updatedAt may temporarily be null while Firestore
+    // resolves FieldValue.serverTimestamp().
+    final updatedAt = readOptionalDate(data['updatedAt']) ?? createdAt;
+
     return Medicine(
       id: doc.id,
       name: data['name'] as String,
@@ -67,8 +74,8 @@ class Medicine {
       endDate: readOptionalDate(data['endDate']),
       paused: data['paused'] as bool? ?? false,
       createdBy: data['createdBy'] as String,
-      createdAt: readRequiredDate(data['createdAt'], 'createdAt'),
-      updatedAt: readRequiredDate(data['updatedAt'], 'updatedAt'),
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 

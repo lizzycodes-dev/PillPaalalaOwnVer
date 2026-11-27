@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -18,7 +17,13 @@ class AuthService {
     required String password,
     required String accountType,
   }) async {
-    if (!['standard', 'senior'].contains(accountType)) {
+    // Temporary compatibility during role refactoring.
+    final allowedAccountTypes = [
+      ...AppUser.registrationAccountTypes,
+      AppUser.legacyStandardType,
+    ];
+
+    if (!allowedAccountTypes.contains(accountType)) {
       throw ArgumentError('Invalid account type.');
     }
 
@@ -45,9 +50,7 @@ class AuthService {
     );
 
     try {
-      await _db.collection('users').doc(user.uid).set(
-        appUser.toMap(),
-      );
+      await _db.collection('users').doc(user.uid).set(appUser.toMap());
 
       await user.updateDisplayName(name.trim());
 
@@ -73,7 +76,9 @@ class AuthService {
   Future<AppUser?> getUserProfile(String uid) async {
     final snapshot = await _db.collection('users').doc(uid).get();
 
-    if (!snapshot.exists) return null;
+    if (!snapshot.exists) {
+      return null;
+    }
 
     return AppUser.fromDoc(snapshot);
   }
