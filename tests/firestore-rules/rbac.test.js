@@ -2443,3 +2443,403 @@ test('Subscription: expired premium preserves medication access', async () => {
         )
     );
 });
+
+
+// ========================================
+// PHASE 16.2 ADVANCED SECURITY TESTS
+// ========================================
+
+async function phase16PrepareFamily(
+    uid,
+    index,
+    seniorId,
+    caregiverUid
+) {
+    const code = index.toString(16)
+        .toUpperCase()
+        .padStart(32, '0');
+
+    await testEnv.withSecurityRulesDisabled(async context => {
+        await setDoc(doc(context.firestore(), 'users', uid), {
+            displayName: uid,
+            accountType: 'family',
+            createdAt: Timestamp.now(),
+        });
+    });
+
+    await assertSucceeds(
+        setDoc(
+            doc(asUser(caregiverUid), 'invitations', code),
+            createTestInvitation({
+                seniorId,
+                createdBy: caregiverUid,
+            })
+        )
+    );
+
+    return { uid, code, seniorId };
+}
+
+async function phase16Redeem(candidate) {
+    return redeemTestInvitation(
+        asUser(candidate.uid),
+        candidate.uid,
+        'family',
+        {
+            code: candidate.code,
+            seniorId: candidate.seniorId,
+        }
+    );
+}
+
+async function phase16VerifyRedemption(candidate, success) {
+    await testEnv.withSecurityRulesDisabled(async context => {
+        const db = context.firestore();
+        const { uid, code, seniorId } = candidate;
+
+        const member = await getDoc(
+            doc(db, 'seniors', seniorId, 'members', uid)
+        );
+
+        const membership = await getDoc(
+            doc(db, 'users', uid, 'memberships', seniorId)
+        );
+
+        const invitation = await getDoc(
+            doc(db, 'invitations', code)
+        );
+
+        assert.equal(member.exists(), success);
+        assert.equal(membership.exists(), success);
+
+        assert.equal(
+            invitation.data().status,
+            success ? 'used' : 'active'
+        );
+
+        assert.equal(
+            invitation.data().usedBy,
+            success ? uid : null
+        );
+
+        if (!success) {
+            assert.equal(invitation.data().usedAt, null);
+        }
+    });
+}
+
+async function phase16CheckFamilyQuota(
+    caregiverUid,
+    seniorId,
+    expected
+) {
+    const snapshot = await assertSucceeds(
+        getDoc(doc(
+            asUser(caregiverUid),
+            'family_quotas',
+            seniorId
+        ))
+    );
+
+    assert.equal(snapshot.data().count, expected);
+}
+
+async function phase16Race(candidates) {
+    const results = await Promise.allSettled(
+        candidates.map(candidate => phase16Redeem(candidate))
+    );
+
+    assert.equal(
+        results.filter(r => r.status === 'fulfilled').length,
+        1
+    );
+
+    assert.equal(
+        results.filter(r => r.status === 'rejected').length,
+        candidates.length - 1
+    );
+
+    for (let i = 0; i < results.length; i++) {
+        const success = results[i].status === 'fulfilled';
+
+        if (!success) {
+            assert.equal(
+                results[i].reason.code,
+                'permission-denied'
+            );
+        }
+
+        await phase16VerifyRedemption(candidates[i], success);
+    }
+}
+
+// 244
+test('Advanced: concurrent free family redemptions respect quota', async () => {
+    const candidates = [];
+
+    for (let i = 0; i < 2; i++) {
+        candidates.push(await phase16PrepareFamily(
+            `race-free-${i}`,
+            100 + i,
+            'senior-profile-b',
+            'caregiver-b'
+        ));
+    }
+
+    await phase16Race(candidates);
+
+    await phase16CheckFamilyQuota(
+        'caregiver-b', 'senior-profile-b', 1
+    );
+});
+
+// 245
+test('Advanced: concurrent premium family redemptions respect quota', async () => {
+    for (let i = 2; i <= 4; i++) {
+        await assertSucceeds(
+            subJoinFamily(`race-existing-${i}`, 200 + i)
+        );
+    }
+
+    await phase16CheckFamilyQuota(
+        'caregiver-a', 'senior-profile-a', 4
+    );
+
+    const candidates = [];
+
+    for (let i = 0; i < 2; i++) {
+        candidates.push(await phase16PrepareFamily(
+            `race-premium-${i}`,
+            300 + i,
+            'senior-profile-a',
+            'caregiver-a'
+        ));
+    }
+
+    await phase16Race(candidates);
+
+    await phase16CheckFamilyQuota(
+        'caregiver-a', 'senior-profile-a', 5
+    );
+});
+
+// 246
+test('Advanced: caregiver cannot reset family quota', async () => {
+    await assertFails(
+        updateDoc(doc(
+            asUser('caregiver-a'),
+            'family_quotas',
+            'senior-profile-a'
+        ), {
+            count: 0,
+            lastMemberUid: null,
+        })
+    );
+});
+
+// 247
+test('Advanced: caregiver cannot delete family quota', async () => {
+    await assertFails(
+        deleteDoc(doc(
+            asUser('caregiver-a'),
+            'family_quotas',
+            'senior-profile-a'
+        ))
+    );
+});
+
+// 248
+test('Advanced: family cannot increment quota without membership', async () => {
+    await assertFails(
+        updateDoc(doc(
+            asUser('family-b'),
+            'family_quotas',
+            'senior-profile-a'
+        ), {
+            count: increment(1),
+            lastMemberUid: 'family-b',
+        })
+    );
+});
+
+// 249
+test('Advanced: existing family member cannot increment quota again', async () => {
+    await assertFails(
+        updateDoc(doc(
+            asUser('family-a'),
+            'family_quotas',
+            'senior-profile-a'
+        ), {
+            count: increment(1),
+            lastMemberUid: 'family-a',
+        })
+    );
+});
+
+// 250
+test('Advanced: family cannot modify another member quota identity', async () => {
+    await assertFails(
+        updateDoc(doc(
+            asUser('family-b'),
+            'family_quotas',
+            'senior-profile-a'
+        ), {
+            count: increment(1),
+            lastMemberUid: 'family-a',
+        })
+    );
+});
+
+// 251
+test('Advanced: senior cannot modify family quota', async () => {
+    await assertFails(
+        updateDoc(doc(
+            asUser('senior-a'),
+            'family_quotas',
+            'senior-profile-a'
+        ), {
+            count: increment(1),
+            lastMemberUid: 'senior-a',
+        })
+    );
+});
+
+// 252
+test('Advanced: unrelated caregiver cannot read family quota', async () => {
+    await assertFails(
+        getDoc(doc(
+            asUser('caregiver-b'),
+            'family_quotas',
+            'senior-profile-a'
+        ))
+    );
+});
+
+// 253
+test('Advanced: family cannot directly read family quota', async () => {
+    await assertFails(
+        getDoc(doc(
+            asUser('family-a'),
+            'family_quotas',
+            'senior-profile-a'
+        ))
+    );
+});
+
+// 254
+test('Advanced: caregiver cannot create orphan family quota', async () => {
+    await assertFails(
+        setDoc(doc(
+            asUser('caregiver-a'),
+            'family_quotas',
+            'nonexistent-profile'
+        ), {
+            count: 0,
+            lastMemberUid: null,
+        })
+    );
+});
+
+// 255
+test('Advanced: existing caregiver cannot recreate missing senior quota', async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+        await deleteDoc(doc(
+            context.firestore(),
+            'senior_quotas',
+            'caregiver-a'
+        ));
+    });
+
+    await assertFails(
+        setDoc(doc(
+            asUser('caregiver-a'),
+            'senior_quotas',
+            'caregiver-a'
+        ), {
+            count: 0,
+            lastSeniorId: null,
+        })
+    );
+});
+
+async function phase16InvalidRegistration(uid, quota) {
+    const db = asUser(uid);
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'users', uid), {
+        displayName: 'Invalid Quota Test',
+        accountType: 'caregiver',
+        createdAt: serverTimestamp(),
+    });
+
+    batch.set(doc(db, 'senior_quotas', uid), quota);
+
+    await assertFails(batch.commit());
+
+    await testEnv.withSecurityRulesDisabled(async context => {
+        const adminDb = context.firestore();
+
+        assert.equal(
+            (await getDoc(doc(adminDb, 'users', uid))).exists(),
+            false
+        );
+
+        assert.equal(
+            (await getDoc(doc(adminDb, 'senior_quotas', uid))).exists(),
+            false
+        );
+    });
+}
+
+// 256
+test('Advanced: registration rejects nonzero initial quota', async () => {
+    await phase16InvalidRegistration('invalid-quota-nonzero', {
+        count: 5,
+        lastSeniorId: null,
+    });
+});
+
+// 257
+test('Advanced: registration rejects negative initial quota', async () => {
+    await phase16InvalidRegistration('invalid-quota-negative', {
+        count: -1,
+        lastSeniorId: null,
+    });
+});
+
+// 258
+test('Advanced: registration rejects unexpected quota fields', async () => {
+    await phase16InvalidRegistration('invalid-quota-extra', {
+        count: 0,
+        lastSeniorId: null,
+        unlimited: true,
+    });
+});
+
+// 259
+test('Advanced: registration rejects invalid initial senior identity', async () => {
+    await phase16InvalidRegistration('invalid-quota-identity', {
+        count: 0,
+        lastSeniorId: 'fake-senior',
+    });
+});
+
+// 260
+test('Advanced: expired premium rejects family redemption atomically', async () => {
+    await subSetPlan('caregiver-a', 'premium', 'active', true);
+
+    const candidate = await phase16PrepareFamily(
+        'expired-premium-family',
+        500,
+        'senior-profile-a',
+        'caregiver-a'
+    );
+
+    await assertFails(phase16Redeem(candidate));
+
+    await phase16VerifyRedemption(candidate, false);
+
+    await phase16CheckFamilyQuota(
+        'caregiver-a', 'senior-profile-a', 1
+    );
+});
