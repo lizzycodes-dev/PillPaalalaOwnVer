@@ -1,77 +1,851 @@
 {
-    "@@locale":  "en",
-    "appName":  "PillPaalala",
-    "home":  "Home",
-    "profile":  "Profile",
-    "settings":  "Settings",
-    "language":  "Language",
-    "textSize":  "Text Size",
-    "logout":  "Log Out",
-    "save":  "Save",
-    "cancel":  "Cancel",
-    "confirm":  "Confirm",
-    "close":  "Close",
-    "retry":  "Retry",
-    "loading":  "Loading...",
-    "welcome":  "Welcome, {name}!",
-    "@welcome":  {
-                     "placeholders":  {
-                                          "name":  {
-                                                       "type":  "String"
-                                                   }
-                                      }
-                 },
-    "caregiver":  "Caregiver",
-    "family":  "Family",
-    "senior":  "Senior",
-    "mySeniors":  "My Seniors",
-    "myLovedOnes":  "My Loved Ones",
-    "myMedicines":  "My Medicines",
-    "todaysDoses":  "Today\u0027s Doses",
-    "medicationHistory":  "Medication History",
-    "medicationTime":  "Medication Time!",
-    "iTookIt":  "I Took It",
-    "skipDose":  "Skip This Dose",
-    "taken":  "Taken",
-    "skipped":  "Skipped",
-    "pending":  "Pending",
-    "missed":  "Missed",
-    "snooze":  "Snooze",
-    "editProfile":  "Edit Profile",
-    "fullName":  "Full Name",
-    "email":  "Email",
-    "accountRole":  "Account Role",
-    "resetPassword":  "Reset Password",
-    "joinUsingCode":  "Join Using Invitation Code",
-    "readOnlyAccess":  "Read-Only Access",
-    "accessibility":  "Accessibility",
-    "defaultSize":  "Default",
-    "mediumSize":  "Medium",
-    "largeSize":  "Large",
-    "extraLargeSize":  "Extra Large",
-    "preview":  "Preview",
-    "aboutApp":  "About PillPaalala",
-    "appDescription":  "Medication Reminder and Monitoring System",
-    "settingsSaved":  "Settings saved.",
-    "settingsSaveError":  "Unable to save settings.",
-    "settingsLoadError":  "Unable to load settings.",
-    "pleaseSignIn":  "Please sign in.",
-    "myProfile":  "My Profile",
-    "changePassword":  "Change Password",
-    "sendLink":  "Send Link",
-    "profileUpdated":  "Profile updated successfully.",
-    "profileUpdateError":  "Unable to update profile.",
-    "profileLoadError":  "Unable to load profile.",
-    "profileNotFound":  "Profile not found.",
-    "passwordResetSent":  "Password reset link sent.",
-    "passwordResetError":  "Unable to send password reset link.",
-    "resetPasswordPrompt":  "Send a password reset link to {email}?",
-    "userLabel":  "User",
-    "@resetPasswordPrompt":  {
-                                 "placeholders":  {
-                                                      "email":  {
-                                                                    "type":  "String"
-                                                                }
-                                                  }
-                             }
+  "@@locale": "en",
+  "appName": "PillPaalala",
+  "home": "Home",
+  "profile": "Profile",
+  "settings": "Settings",
+  "language": "Language",
+  "textSize": "Text Size",
+  "logout": "Log Out",
+  "save": "Save",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "close": "Close",
+  "retry": "Retry",
+  "loading": "Loading...",
+  "welcome": "Welcome, {name}!",
+  "@welcome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiver": "Caregiver",
+  "family": "Family",
+  "senior": "Senior",
+  "mySeniors": "My Seniors",
+  "myLovedOnes": "My Loved Ones",
+  "myMedicines": "My Medicines",
+  "todaysDoses": "Today's Doses",
+  "medicationHistory": "Medication History",
+  "medicationTime": "Medication Time!",
+  "iTookIt": "I Took It",
+  "skipDose": "Skip This Dose",
+  "taken": "Taken",
+  "skipped": "Skipped",
+  "pending": "Pending",
+  "missed": "Missed",
+  "snooze": "Snooze",
+  "editProfile": "Edit Profile",
+  "fullName": "Full Name",
+  "email": "Email",
+  "accountRole": "Account Role",
+  "resetPassword": "Reset Password",
+  "joinUsingCode": "Join Using Invitation Code",
+  "readOnlyAccess": "Read-Only Access",
+  "accessibility": "Accessibility",
+  "defaultSize": "Default",
+  "mediumSize": "Medium",
+  "largeSize": "Large",
+  "extraLargeSize": "Extra Large",
+  "preview": "Preview",
+  "aboutApp": "About PillPaalala",
+  "appDescription": "Medication Reminder and Monitoring System",
+  "settingsSaved": "Settings saved.",
+  "settingsSaveError": "Unable to save settings.",
+  "settingsLoadError": "Unable to load settings.",
+  "pleaseSignIn": "Please sign in.",
+  "myProfile": "My Profile",
+  "changePassword": "Change Password",
+  "sendLink": "Send Link",
+  "profileUpdated": "Profile updated successfully.",
+  "profileUpdateError": "Unable to update profile.",
+  "profileLoadError": "Unable to load profile.",
+  "profileNotFound": "Profile not found.",
+  "passwordResetSent": "Password reset link sent.",
+  "passwordResetError": "Unable to send password reset link.",
+  "resetPasswordPrompt": "Send a password reset link to {email}?",
+  "userLabel": "User",
+  "@resetPasswordPrompt": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "caregiverAccount": "Caregiver Account",
+  "familyAccount": "Family Account",
+  "caregiverIntroduction": "Manage your seniors and help them stay on track with their medications.",
+  "familyIntroduction": "Stay connected and monitor your loved ones' medication status wherever you are.",
+  "seniorIntroduction": "Let's keep track of your medicines today.",
+  "manageMySeniors": "Manage My Seniors",
+  "seniorProfiles": "Senior Profiles",
+  "manageSeniorProfile": "Manage senior profile",
+  "noSeniorProfiles": "No Senior Profiles Yet",
+  "createFirstSenior": "Create your first senior profile to start managing medication schedules.",
+  "unableLoadSeniors": "Unable to load senior profiles.",
+  "caregiverAccess": "Caregiver Access",
+  "caregiverAccessDescription": "You can manage your senior profiles, medicines, schedules, and medication records.",
+  "profileConnected": "Profile connected successfully.",
+  "linkedSeniorProfiles": "Linked Senior Profiles",
+  "viewMedicationStatus": "View medication status",
+  "noLinkedProfiles": "No Linked Profiles Yet",
+  "askFamilyInvitation": "Ask your loved one's caregiver for an invitation code to start monitoring their medication status.",
+  "unableLoadLinkedProfiles": "Unable to load linked profiles.",
+  "familyAccessDescription": "You can monitor medicines, daily medication status, and medication history. Only the caregiver can manage medication schedules.",
+  "notificationsEnabled": "Medication notifications enabled.",
+  "notificationsUnavailable": "Notifications are unavailable or not permitted.",
+  "notificationPermissionError": "Unable to enable notifications. Please try again.",
+  "enableMedicationNotifications": "Enable medication notifications",
+  "unableLoadYourProfile": "Unable to load your profile.",
+  "yourProfileConnected": "Your profile is now connected.",
+  "connectYourProfile": "Connect Your Profile",
+  "askSeniorInvitation": "Ask your caregiver for an invitation code to access your medicines.",
+  "enterInvitationCode": "Enter Invitation Code",
+  "yourMedicationProfile": "YOUR MEDICATION PROFILE",
+  "linkedProfile": "Linked profile",
+  "legacyIntroduction": "Manage and monitor your loved ones' medications.",
+  "unableLoadMemberships": "Unable to load memberships.",
+  "caregiverProfiles": "Caregiver profiles",
+  "familyProfiles": "Family profiles",
+  "myCaregiverProfiles": "My Caregiver Profiles",
+  "myFamilyProfiles": "My Family Profiles",
+  "noCaregiverMemberships": "No caregiver memberships yet.",
+  "noFamilyMemberships": "No family memberships yet.",
+  "invitationComingSoon": "Invitation system coming soon.",
+  "familyReadOnly": "Family - Read only",
+  "refreshStatus": "Refresh Status",
+  "syncChecking": "Checking connection",
+  "syncSynced": "Synced",
+  "syncSyncing": "Syncing",
+  "syncCached": "Cached data",
+  "syncError": "Sync error",
+  "syncCheckingDescription": "Checking the latest data and connection.",
+  "syncSyncedDescription": "Your monitored data is synchronized.",
+  "syncSyncingDescription": "Your changes are being synchronized.",
+  "syncCachedDescription": "Showing cached data. The latest server data may not be available.",
+  "syncErrorDescription": "Unable to synchronize data. Please try again.",
+  "mgmt000": "My Seniors",
+  "mgmt001": "Archived Seniors",
+  "mgmt002": "Add Senior",
+  "mgmt003": "Search senior profiles",
+  "mgmt004": "No senior profiles yet",
+  "mgmt005": "No matching seniors found",
+  "mgmt006": "Tap Add Senior to create your first profile.",
+  "mgmt007": "Try searching with another name.",
+  "mgmt008": "Senior profile",
+  "mgmt009": "Senior profile created successfully!",
+  "mgmt010": "Add Senior Profile",
+  "mgmt011": "Senior Information",
+  "mgmt012": "Enter the details of the senior you will care for.",
+  "mgmt013": "Full Name *",
+  "mgmt014": "Please enter the senior's name",
+  "mgmt015": "Please enter the senior name",
+  "mgmt016": "Birth Year (Optional)",
+  "mgmt017": "Example: 1955",
+  "mgmt018": "Enter a valid birth year",
+  "mgmt019": "Notes (Optional)",
+  "mgmt020": "Additional information",
+  "mgmt021": "Emergency Contact (Optional)",
+  "mgmt022": "Name and phone number",
+  "mgmt023": "Saving...",
+  "mgmt024": "Save Profile",
+  "mgmt025": "Only authorized caregivers can manage this profile.",
+  "mgmt026": "Senior profile updated successfully!",
+  "mgmt027": "Edit Senior Profile",
+  "mgmt028": "Update Senior Information",
+  "mgmt029": "Make changes to the senior profile below.",
+  "mgmt030": "Save Changes",
+  "mgmt031": "Restore Senior Profile?",
+  "mgmt032": "Cancel",
+  "mgmt033": "Restore",
+  "mgmt034": "No archived seniors",
+  "mgmt035": "Archived profiles will appear here.",
+  "mgmt036": "Restoring...",
+  "mgmt037": "Restore Profile",
+  "mgmt038": "Archive Senior Profile?",
+  "mgmt039": "Archive",
+  "mgmt040": "Medicine added successfully!",
+  "mgmt041": "Senior Profile",
+  "mgmt042": "Unable to load senior profile.",
+  "mgmt043": "Senior profile not found.",
+  "mgmt044": "Caregiver Access",
+  "mgmt045": "Care Management",
+  "mgmt046": "Today's Doses",
+  "mgmt047": "See what is due and confirm doses",
+  "mgmt048": "Medicines",
+  "mgmt049": "View and manage medications and schedules",
+  "mgmt050": "Dose History",
+  "mgmt051": "View medicine intake records",
+  "mgmt052": "Reminder Settings",
+  "mgmt053": "Sound, snooze, and alerts",
+  "mgmt054": "Add Medicine",
+  "mgmt055": "Personal Information",
+  "mgmt056": "Birth Year",
+  "mgmt057": "Not provided",
+  "mgmt058": "Emergency Contact",
+  "mgmt059": "Notes",
+  "mgmt060": "No notes provided",
+  "mgmt061": "Manage Profile",
+  "mgmt062": "Generate Invitation Code",
+  "mgmt063": "Give a family member view-only access",
+  "mgmt064": "Archive Senior Profile",
+  "mgmt065": "This reminder time already exists.",
+  "mgmt066": "Maximum of 12 reminder times.",
+  "mgmt067": "Select at least one reminder day.",
+  "mgmt068": "Add at least one reminder time.",
+  "mgmt069": "Edit Medicine",
+  "mgmt070": "Medicine Information",
+  "mgmt071": "Medicine Name *",
+  "mgmt072": "Enter medicine name",
+  "mgmt073": "Medicine name is required.",
+  "mgmt074": "Medicine Form",
+  "mgmt075": "Dosage Instructions",
+  "mgmt076": "e.g. 1 tablet after meals",
+  "mgmt077": "Additional Notes",
+  "mgmt078": "Enter any additional instructions",
+  "mgmt079": "Reminder Schedule",
+  "mgmt080": "Select the days when the medicine should be taken.",
+  "mgmt081": "Reminder Times",
+  "mgmt082": "Add Time",
+  "mgmt083": "Remove time",
+  "mgmt084": "Schedule Duration (Optional)",
+  "mgmt085": "Choose Start Date",
+  "mgmt086": "Clear Start Date",
+  "mgmt087": "Choose End Date",
+  "mgmt088": "Clear End Date",
+  "mgmt089": "Save Medicine",
+  "mgmt090": "Update Medicine",
+  "mgmt091": "Every day",
+  "mgmt092": "Paused",
+  "mgmt093": "Active",
+  "mgmt094": "No reminder times",
+  "mgmt095": "Edit",
+  "mgmt096": "Resume",
+  "mgmt097": "Pause",
+  "mgmt098": "Read-only access",
+  "mgmt099": "Generating doses...",
+  "mgmt100": "Generate Next 7 Days",
+  "mgmt101": "Total",
+  "mgmt102": "Search medicines...",
+  "mgmt103": "All",
+  "mgmt104": "No medicines added yet.",
+  "mgmt105": "Medicines will appear here once added by the caregiver.",
+  "mgmt106": "Tap Add Medicine to get started.",
+  "mgmt107": "No medicines match your search or filter.",
+  "mgmt108": "Medicine updated and reminders refreshed successfully!",
+  "mgmt109": "Pause Medicine?",
+  "mgmt110": "Resume Medicine?",
+  "mgmt111": "No new doses generated.",
+  "mgmt112": "Tablet",
+  "mgmt113": "Capsule",
+  "mgmt114": "Syrup",
+  "mgmt115": "Drops",
+  "mgmt116": "Inhaler",
+  "mgmt117": "Injection",
+  "mgmt118": "Cream",
+  "mgmt119": "Other",
+  "mgmt120": "Mon",
+  "mgmt121": "Tue",
+  "mgmt122": "Wed",
+  "mgmt123": "Thu",
+  "mgmt124": "Fri",
+  "mgmt125": "Sat",
+  "mgmt126": "Sun",
+  "mgmtMessage00": "Born in {value}",
+  "@mgmtMessage00": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage01": "Unable to load senior profiles:\n{value}",
+  "@mgmtMessage01": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage02": "Restore {value} to My Seniors?\n\nThe profile will become active again, and its existing records will be preserved.",
+  "@mgmtMessage02": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage03": "Are you sure you want to archive {value}?\n\nThis profile will be hidden from My Seniors, but its information and records will be preserved.",
+  "@mgmtMessage03": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage04": "{value} restored successfully!",
+  "@mgmtMessage04": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage05": "{value} archived successfully!",
+  "@mgmtMessage05": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage06": "Start: {value}",
+  "@mgmtMessage06": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage07": "End: {value}",
+  "@mgmtMessage07": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage08": "Form: {value}",
+  "@mgmtMessage08": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage09": "Dosage: {value}",
+  "@mgmtMessage09": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage10": "Notes: {value}",
+  "@mgmtMessage10": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage11": "{value}'s Medicines",
+  "@mgmtMessage11": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage12": "Failed to load medicines:\n{value}",
+  "@mgmtMessage12": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage13": "Pause reminders for {value}? Its schedule will be preserved.",
+  "@mgmtMessage13": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage14": "Resume the saved reminder schedule for {value}?",
+  "@mgmtMessage14": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage15": "{value} paused successfully!",
+  "@mgmtMessage15": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage16": "{value} resumed successfully!",
+  "@mgmtMessage16": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage17": "{value} new dose(s) generated successfully!",
+  "@mgmtMessage17": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage18": "Failed to save senior: {value}",
+  "@mgmtMessage18": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage19": "Failed to update profile: {value}",
+  "@mgmtMessage19": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage20": "Failed to restore profile: {value}",
+  "@mgmtMessage20": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage21": "Failed to archive senior: {value}",
+  "@mgmtMessage21": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage22": "Failed to save medicine: {value}",
+  "@mgmtMessage22": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage23": "Medicine saved, but reminder regeneration failed: {value}",
+  "@mgmtMessage23": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage24": "Failed to update medicine: {value}",
+  "@mgmtMessage24": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mgmtMessage25": "Dose generation failed: {value}",
+  "@mgmtMessage25": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseUi000": "Taken",
+  "doseUi001": "Skipped",
+  "doseUi002": "Missed",
+  "doseUi003": "Pending",
+  "doseUi004": "Overdue",
+  "doseUi005": "Confirm Medicine Taken",
+  "doseUi006": "Cancel",
+  "doseUi007": "Confirm Taken",
+  "doseUi008": "I Took It",
+  "doseUi009": "Skip This Dose",
+  "doseUi010": "Skip",
+  "doseUi011": "Today's Doses",
+  "doseUi012": "Read-only access",
+  "doseUi013": "Scheduled",
+  "doseUi014": "Scheduled Medicines",
+  "doseUi015": "No doses scheduled for today.",
+  "doseUi016": "Doses will appear here when scheduled by the caregiver.",
+  "doseUi017": "Generate doses from the medicine schedule first.",
+  "doseUi018": "Skip Medicine Dose",
+  "doseUi019": "Reason (optional)",
+  "doseUi020": "Enter a reason",
+  "doseUi021": "Confirm Skip",
+  "doseUi022": "Dose History",
+  "doseUi023": "Review daily medication records.",
+  "doseUi024": "Recorded Taken Rate",
+  "doseUi025": "No dose records for this date.",
+  "doseUi026": "Reminder settings saved successfully.",
+  "doseUi027": "Reminder Settings",
+  "doseUi028": "Configure medication reminder preferences.",
+  "doseUi029": "Medication Reminders",
+  "doseUi030": "Enable scheduled medication reminders.",
+  "doseUi031": "Overdue Grace Period",
+  "doseUi032": "How long after the scheduled time should a pending dose be considered overdue?",
+  "doseUi033": "Grace Period",
+  "doseUi034": "Immediately",
+  "doseUi035": "Saving...",
+  "doseUi036": "Save Settings",
+  "doseUi037": "Notification permission was not granted.",
+  "doseUi038": "Test notification sent! Check your phone.",
+  "doseUi039": "Test Notification",
+  "doseUi040": "Please allow notifications first.",
+  "doseUi041": "Reminder scheduled! Wait about 2 minutes.",
+  "doseUi042": "Schedule Test Reminder",
+  "doseUi043": "Monday",
+  "doseUi044": "Tuesday",
+  "doseUi045": "Wednesday",
+  "doseUi046": "Thursday",
+  "doseUi047": "Friday",
+  "doseUi048": "Saturday",
+  "doseUi049": "Sunday",
+  "doseUi050": "January",
+  "doseUi051": "February",
+  "doseUi052": "March",
+  "doseUi053": "April",
+  "doseUi054": "May",
+  "doseUi055": "June",
+  "doseUi056": "July",
+  "doseUi057": "August",
+  "doseUi058": "September",
+  "doseUi059": "October",
+  "doseUi060": "November",
+  "doseUi061": "December",
+  "doseMinutes5": "5 minutes",
+  "doseMinutes10": "10 minutes",
+  "doseMinutes15": "15 minutes",
+  "doseMinutes30": "30 minutes",
+  "doseMinutes60": "60 minutes",
+  "doseMsg00": "Are you confirming that {value} was taken?",
+  "@doseMsg00": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg01": "{value} marked as Taken.",
+  "@doseMsg01": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg02": "{value} marked as Skipped.",
+  "@doseMsg02": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg03": "Recorded taken at {value}",
+  "@doseMsg03": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg04": "Reason: {value}",
+  "@doseMsg04": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg05": "{value}'s Schedule",
+  "@doseMsg05": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg06": "{value} pending dose(s) are overdue.",
+  "@doseMsg06": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg07": "Record {value} as skipped?",
+  "@doseMsg07": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg08": "{value}'s Medication History",
+  "@doseMsg08": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg09": "{value} dose(s) marked missed",
+  "@doseMsg09": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg10": "Medication Records ({value})",
+  "@doseMsg10": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg11": "{value}'s Reminders",
+  "@doseMsg11": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg12": "Unable to load doses: {value}",
+  "@doseMsg12": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg13": "Unable to load dose history: {value}",
+  "@doseMsg13": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg14": "Unable to load settings: {value}",
+  "@doseMsg14": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg15": "Failed to mark dose as Taken: {value}",
+  "@doseMsg15": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg16": "Failed to mark dose as Skipped: {value}",
+  "@doseMsg16": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg17": "Failed to save reminder settings: {value}",
+  "@doseMsg17": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg18": "Notification error: {value}",
+  "@doseMsg18": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMsg19": "Scheduling failed: {value}",
+  "@doseMsg19": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRecordedTaken": "Recorded taken: {date} at {time}",
+  "@doseRecordedTaken": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRecordedSkipped": "Recorded skipped: {date} at {time}",
+  "@doseRecordedSkipped": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteUi000": "Unable to generate invitation. Check your connection and try again.",
+  "inviteUi001": "Invitation code copied.",
+  "inviteUi002": "Unable to copy the code.",
+  "inviteUi003": "Revoke Invitation?",
+  "inviteUi004": "This code will no longer be usable. Existing linked accounts will not be removed.",
+  "inviteUi005": "Cancel",
+  "inviteUi006": "Revoke",
+  "inviteUi007": "Invitation revoked successfully.",
+  "inviteUi008": "Unable to revoke this invitation. It may have already been used.",
+  "inviteUi009": "Generate Invitation",
+  "inviteUi010": "Connect a family member or senior to this medication profile.",
+  "inviteUi011": "Select Account Role",
+  "inviteUi012": "Family",
+  "inviteUi013": "Senior",
+  "inviteUi014": "View medicines, schedules and medication history.",
+  "inviteUi015": "View medicines and record medication intake.",
+  "inviteUi016": "Generate Invitation Code",
+  "inviteUi017": "Invitation Information",
+  "inviteUi018": "• Valid for up to 24 hours.",
+  "inviteUi019": "• Each code can only be used once.",
+  "inviteUi020": "• The account role must match.",
+  "inviteUi021": "• Share the code privately.",
+  "inviteUi022": "Invitation Generated",
+  "inviteUi023": "Copy Code",
+  "inviteUi024": "Revoke Invitation",
+  "inviteUi025": "Done",
+  "inviteUi026": "Unable to paste the invitation code.",
+  "inviteUi027": "Unable to connect your profile. The code may be invalid, expired, already used, or intended for another account role. Check your connection and try again.",
+  "inviteUi028": "Join Using Code",
+  "inviteUi029": "Connect Your Profile",
+  "inviteUi030": "Connect to Your Loved One",
+  "inviteUi031": "Enter the invitation code provided by your caregiver.",
+  "inviteUi032": "Invitation Code",
+  "inviteUi033": "Enter or paste code",
+  "inviteUi034": "Enter an invitation code.",
+  "inviteUi035": "Enter a valid 32-character code.",
+  "inviteUi036": "Paste Code",
+  "inviteUi037": "Connecting...",
+  "inviteUi038": "Connect Profile",
+  "inviteUi039": "Once connected, you can view your medicines and record your medication intake.",
+  "inviteUi040": "Once connected, you can monitor your loved one’s medication status. Your access is read-only.",
+  "inviteUi041": "Unable to load medication summary.",
+  "inviteUi042": "Today's Medication Summary",
+  "inviteUi043": "Scheduled",
+  "inviteUi044": "Taken",
+  "inviteUi045": "Pending",
+  "inviteUi046": "Skipped",
+  "inviteUi047": "Missed",
+  "inviteUi048": "No doses scheduled today.",
+  "inviteUi049": "Family Dashboard",
+  "inviteUi050": "Unable to access this senior profile.",
+  "inviteUi051": "This senior profile is unavailable.",
+  "inviteUi052": "Family access - Read only",
+  "inviteUi053": "Medication Information",
+  "inviteUi054": "Medicines",
+  "inviteUi055": "View medicines and schedules",
+  "inviteUi056": "Today's Doses",
+  "inviteUi057": "Monitor today's medication status",
+  "inviteUi058": "Medication History",
+  "inviteUi059": "Review previous medication records",
+  "inviteUi060": "You have read-only access to this profile.",
+  "inviteMsg00": "Invite to {name}",
+  "@inviteMsg00": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteMsg01": "{role} Invitation",
+  "@inviteMsg01": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteMsg02": "Expires: {date}",
+  "@inviteMsg02": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteMsg03": "{taken} of {total} doses recorded as taken.",
+  "@inviteMsg03": {
+    "placeholders": {
+      "taken": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteMsg04": "{count} pending dose(s) are overdue.",
+  "@inviteMsg04": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "authUi00": "Your medicine reminder companion",
+  "authUi01": "Email Address",
+  "authUi02": "Enter your email",
+  "authUi03": "Password",
+  "authUi04": "Enter your password",
+  "authUi05": "Log In",
+  "authUi06": "Don't have an account? Register",
+  "authUi07": "Login failed.",
+  "authUi08": "Registration failed.",
+  "authUi09": "Create Account",
+  "authUi10": "Join PillPaalala",
+  "authUi11": "Manage, monitor, or receive medication reminders.",
+  "authUi12": "Full Name",
+  "authUi13": "Please enter your name",
+  "authUi14": "Enter a valid email address",
+  "authUi15": "Use at least 6 characters",
+  "authUi16": "Confirm Password",
+  "authUi17": "Passwords do not match",
+  "authUi18": "Account Type",
+  "authUi19": "Choose how you will use PillPaalala.",
+  "authUi20": "Caregiver",
+  "authUi21": "Family",
+  "authUi22": "Senior",
+  "authUi23": "Manage senior profiles, medicines, and schedules.",
+  "authUi24": "Monitor your loved one's medication status remotely.",
+  "authUi25": "Receive reminders and record your medication intake.",
+  "authUi26": "Reminders only. Always follow the doctor's advice.",
+  "authUi27": "Authentication error.",
+  "authUi28": "Unable to log out. Please try again.",
+  "authUi29": "Unable to load your profile.",
+  "authUi30": "Retry",
+  "authUi31": "Log Out",
+  "authUi32": "Invalid account type.",
+  "authUi33": "Unable to initialize PillPaalala.\nPlease check the application logs."
 }

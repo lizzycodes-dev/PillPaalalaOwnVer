@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -25,6 +27,7 @@ class SeniorProfileScreen extends StatefulWidget {
 }
 
 class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   static const _primary = Color(0xFF0F766E);
   static const _background = Color(0xFFF6F8F5);
 
@@ -51,24 +54,20 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Archive Senior Profile?'),
-          content: Text(
-            'Are you sure you want to archive ${senior.name}?\n\n'
-            'This profile will be hidden from My Seniors, '
-            'but its information and records will be preserved.',
-          ),
+          title: Text(_l10n.mgmt038),
+          content: Text(_l10n.mgmtMessage03(senior.name)),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-              child: const Text('Cancel'),
+              child: Text(_l10n.mgmt032),
             ),
             FilledButton(
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text('Archive'),
+              child: Text(_l10n.mgmt039),
             ),
           ],
         );
@@ -82,17 +81,17 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${senior.name} archived successfully!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_l10n.mgmtMessage05(senior.name))));
 
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to archive senior: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.mgmtMessage21(e.toString()))),
+      );
     }
   }
 
@@ -141,9 +140,8 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
     if (!mounted) return;
 
     if (created == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Medicine added successfully!')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt040)));
     }
   }
 
@@ -201,21 +199,18 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
-      appBar: AppBar(
-        title: const Text('Senior Profile'),
-        backgroundColor: _background,
-      ),
+      appBar: AppBar(title: Text(_l10n.mgmt041), backgroundColor: _background),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _profileStream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('Unable to load senior profile.'));
+            return Center(child: Text(_l10n.mgmt042));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           if (!snapshot.data!.exists) {
-            return const Center(child: Text('Senior profile not found.'));
+            return Center(child: Text(_l10n.mgmt043));
           }
 
           final senior = Senior.fromDoc(snapshot.data!);
@@ -252,12 +247,12 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            const Chip(
-                              avatar: Icon(
+                            Chip(
+                              avatar: const Icon(
                                 Icons.verified_user_outlined,
                                 size: 18,
                               ),
-                              label: Text('Caregiver Access'),
+                              label: Text(_l10n.mgmt044),
                             ),
                           ],
                         ),
@@ -265,12 +260,12 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                     ),
 
                     // ---------- Care Management ----------
-                    _sectionTitle('Care Management'),
+                    _sectionTitle(_l10n.mgmt045),
                     _group([
                       _navTile(
                         icon: Icons.today_outlined,
-                        title: "Today's Doses",
-                        subtitle: 'See what is due and confirm doses',
+                        title: _l10n.mgmt046,
+                        subtitle: _l10n.mgmt047,
                         onTap: () => _open(
                           TodaysDosesScreen(
                             seniorId: senior.id,
@@ -280,8 +275,8 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                       ),
                       _navTile(
                         icon: Icons.medication_outlined,
-                        title: 'Medicines',
-                        subtitle: 'View and manage medications and schedules',
+                        title: _l10n.mgmt048,
+                        subtitle: _l10n.mgmt049,
                         onTap: () => _open(
                           MedicineListScreen(
                             seniorId: senior.id,
@@ -291,8 +286,8 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                       ),
                       _navTile(
                         icon: Icons.history,
-                        title: 'Dose History',
-                        subtitle: 'View medicine intake records',
+                        title: _l10n.mgmt050,
+                        subtitle: _l10n.mgmt051,
                         onTap: () => _open(
                           DoseHistoryScreen(
                             seniorId: senior.id,
@@ -302,8 +297,8 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                       ),
                       _navTile(
                         icon: Icons.notifications_outlined,
-                        title: 'Reminder Settings',
-                        subtitle: 'Sound, snooze, and alerts',
+                        title: _l10n.mgmt052,
+                        subtitle: _l10n.mgmt053,
                         onTap: () => _open(
                           ReminderSettingsScreen(
                             seniorId: senior.id,
@@ -316,7 +311,7 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                     FilledButton.icon(
                       onPressed: () => _addMedicine(senior),
                       icon: const Icon(Icons.add),
-                      label: const Text('Add Medicine'),
+                      label: Text(_l10n.mgmt054),
                       style: FilledButton.styleFrom(
                         backgroundColor: _primary,
                         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -324,42 +319,42 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                     ),
 
                     // ---------- Personal Information ----------
-                    _sectionTitle('Personal Information'),
+                    _sectionTitle(_l10n.mgmt055),
                     _group([
                       _infoTile(
                         Icons.calendar_month_outlined,
-                        'Birth Year',
-                        senior.birthYear?.toString() ?? 'Not provided',
+                        _l10n.mgmt056,
+                        senior.birthYear?.toString() ?? _l10n.mgmt057,
                       ),
                       _infoTile(
                         Icons.phone_outlined,
-                        'Emergency Contact',
+                        _l10n.mgmt058,
                         senior.emergencyContact?.isNotEmpty == true
                             ? senior.emergencyContact!
-                            : 'Not provided',
+                            : _l10n.mgmt057,
                       ),
                       _infoTile(
                         Icons.notes_outlined,
-                        'Notes',
+                        _l10n.mgmt059,
                         senior.notes?.isNotEmpty == true
                             ? senior.notes!
-                            : 'No notes provided',
+                            : _l10n.mgmt060,
                       ),
                     ]),
 
                     // ---------- Manage Profile ----------
-                    _sectionTitle('Manage Profile'),
+                    _sectionTitle(_l10n.mgmt061),
                     _group([
                       _navTile(
                         icon: Icons.edit_outlined,
-                        title: 'Edit Senior Profile',
+                        title: _l10n.mgmt027,
                         onTap: () => _open(EditSeniorScreen(senior: senior)),
                       ),
                       if (!senior.archived) ...[
                         _navTile(
                           icon: Icons.person_add_alt_1,
-                          title: 'Generate Invitation Code',
-                          subtitle: 'Give a family member view-only access',
+                          title: _l10n.mgmt062,
+                          subtitle: _l10n.mgmt063,
                           onTap: () => _open(
                             GenerateInvitationScreen(
                               seniorId: senior.id,
@@ -369,7 +364,7 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                         ),
                         _navTile(
                           icon: Icons.archive_outlined,
-                          title: 'Archive Senior Profile',
+                          title: _l10n.mgmt064,
                           color: Colors.deepOrange,
                           onTap: () => _archiveSenior(senior),
                         ),

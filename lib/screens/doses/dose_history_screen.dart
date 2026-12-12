@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/dose.dart';
@@ -18,6 +20,7 @@ class DoseHistoryScreen extends StatefulWidget {
 }
 
 class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final FirestoreService _firestoreService = FirestoreService();
 
   static const Duration _manilaOffset = Duration(hours: 8);
@@ -62,19 +65,19 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
   }
 
   String _formatDate(DateTime date) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+    final months = [
+      _l10n.doseUi050,
+      _l10n.doseUi051,
+      _l10n.doseUi052,
+      _l10n.doseUi053,
+      _l10n.doseUi054,
+      _l10n.doseUi055,
+      _l10n.doseUi056,
+      _l10n.doseUi057,
+      _l10n.doseUi058,
+      _l10n.doseUi059,
+      _l10n.doseUi060,
+      _l10n.doseUi061,
     ];
 
     return '${months[date.month - 1]} '
@@ -127,13 +130,13 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
   String _statusLabel(String status) {
     switch (status) {
       case 'taken':
-        return 'Taken';
+        return _l10n.doseUi000;
       case 'skipped':
-        return 'Skipped';
+        return _l10n.doseUi001;
       case 'missed':
-        return 'Missed';
+        return _l10n.doseUi002;
       default:
-        return 'Pending';
+        return _l10n.doseUi003;
     }
   }
 
@@ -235,9 +238,10 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
             if (dose.isTaken && dose.takenAt != null) ...[
               const SizedBox(height: 12),
               Text(
-                'Recorded taken: '
-                '${_formatDate(_manilaTime(dose.takenAt!))} '
-                'at ${_formatTime(dose.takenAt!)}',
+                _l10n.doseRecordedTaken(
+                  _formatDate(_manilaTime(dose.takenAt!)),
+                  _formatTime(dose.takenAt!),
+                ),
                 style: const TextStyle(color: Colors.green, fontSize: 12),
               ),
             ],
@@ -245,9 +249,10 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
             if (dose.isSkipped && dose.skippedAt != null) ...[
               const SizedBox(height: 12),
               Text(
-                'Recorded skipped: '
-                '${_formatDate(_manilaTime(dose.skippedAt!))} '
-                'at ${_formatTime(dose.skippedAt!)}',
+                _l10n.doseRecordedSkipped(
+                  _formatDate(_manilaTime(dose.skippedAt!)),
+                  _formatTime(dose.skippedAt!),
+                ),
                 style: const TextStyle(color: Colors.orange, fontSize: 12),
               ),
             ],
@@ -257,7 +262,7 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
                 dose.skipReason!.trim().isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                'Reason: ${dose.skipReason}',
+                _l10n.doseMsg04(dose.skipReason!),
                 style: const TextStyle(color: Colors.black54, fontSize: 12),
               ),
             ],
@@ -272,7 +277,7 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8F5),
       appBar: AppBar(
-        title: const Text('Dose History'),
+        title: Text(_l10n.doseUi022),
         backgroundColor: const Color(0xFFF6F8F5),
       ),
       body: StreamBuilder<List<Dose>>(
@@ -283,8 +288,7 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Unable to load dose history: '
-                  '${snapshot.error}',
+                  _l10n.doseMsg13(snapshot.error.toString()),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -317,17 +321,16 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                "${widget.seniorName}'s "
-                'Medication History',
+                _l10n.doseMsg08(widget.seniorName),
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Review daily medication records.',
-                style: TextStyle(color: Colors.black54),
+              Text(
+                _l10n.doseUi023,
+                style: const TextStyle(color: Colors.black54),
               ),
               const SizedBox(height: 20),
 
@@ -350,25 +353,25 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
                 mainAxisExtent: 125,
                 children: [
                   _summaryCard(
-                    label: 'Scheduled',
+                    label: _l10n.doseUi013,
                     count: total,
                     color: const Color(0xFF0F766E),
                     icon: Icons.calendar_today_outlined,
                   ),
                   _summaryCard(
-                    label: 'Taken',
+                    label: _l10n.doseUi000,
                     count: taken,
                     color: Colors.green,
                     icon: Icons.check_circle_outline,
                   ),
                   _summaryCard(
-                    label: 'Skipped',
+                    label: _l10n.doseUi001,
                     count: skipped,
                     color: Colors.orange,
                     icon: Icons.remove_circle_outline,
                   ),
                   _summaryCard(
-                    label: 'Pending',
+                    label: _l10n.doseUi003,
                     count: pending,
                     color: Colors.blueGrey,
                     icon: Icons.schedule,
@@ -391,9 +394,9 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Recorded Taken Rate',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                        Text(
+                          _l10n.doseUi024,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
                           '${takenPercentage.toStringAsFixed(1)}%',
@@ -415,7 +418,7 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
                     if (missed > 0) ...[
                       const SizedBox(height: 8),
                       Text(
-                        '$missed dose(s) marked missed',
+                        _l10n.doseMsg09(missed.toString()),
                         style: const TextStyle(fontSize: 12, color: Colors.red),
                       ),
                     ],
@@ -426,7 +429,7 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
               const SizedBox(height: 24),
 
               Text(
-                'Medication Records ($total)',
+                _l10n.doseMsg10(total.toString()),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -442,18 +445,15 @@ class _DoseHistoryScreenState extends State<DoseHistoryScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.history_outlined,
                         size: 44,
                         color: Colors.grey,
                       ),
-                      SizedBox(height: 12),
-                      Text(
-                        'No dose records for this date.',
-                        textAlign: TextAlign.center,
-                      ),
+                      const SizedBox(height: 12),
+                      Text(_l10n.doseUi025, textAlign: TextAlign.center),
                     ],
                   ),
                 )

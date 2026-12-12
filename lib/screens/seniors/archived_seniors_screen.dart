@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/senior.dart';
@@ -11,6 +13,7 @@ class ArchivedSeniorsScreen extends StatefulWidget {
 }
 
 class _ArchivedSeniorsScreenState extends State<ArchivedSeniorsScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final FirestoreService _service = FirestoreService();
 
   late final Stream<List<Senior>> _archivedStream;
@@ -27,20 +30,16 @@ class _ArchivedSeniorsScreenState extends State<ArchivedSeniorsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Restore Senior Profile?'),
-        content: Text(
-          'Restore ${senior.name} to My Seniors?\n\n'
-          'The profile will become active again, '
-          'and its existing records will be preserved.',
-        ),
+        title: Text(_l10n.mgmt031),
+        content: Text(_l10n.mgmtMessage02(senior.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(_l10n.mgmt032),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Restore'),
+            child: Text(_l10n.mgmt033),
           ),
         ],
       ),
@@ -57,15 +56,15 @@ class _ArchivedSeniorsScreenState extends State<ArchivedSeniorsScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${senior.name} restored successfully!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_l10n.mgmtMessage04(senior.name))));
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to restore profile: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.mgmtMessage20(e.toString()))),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -83,7 +82,7 @@ class _ArchivedSeniorsScreenState extends State<ArchivedSeniorsScreen> {
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: const Text('Archived Seniors'),
+        title: Text(_l10n.mgmt001),
         backgroundColor: backgroundColor,
       ),
       body: StreamBuilder<List<Senior>>(
@@ -109,30 +108,27 @@ class _ArchivedSeniorsScreenState extends State<ArchivedSeniorsScreen> {
           final seniors = snapshot.data!;
 
           if (seniors.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.inventory_2_outlined,
                       size: 64,
                       color: primaryColor,
                     ),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     Text(
-                      'No archived seniors',
-                      style: TextStyle(
+                      _l10n.mgmt034,
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Archived profiles will appear here.',
-                      textAlign: TextAlign.center,
-                    ),
+                    const SizedBox(height: 8),
+                    Text(_l10n.mgmt035, textAlign: TextAlign.center),
                   ],
                 ),
               ),
@@ -178,8 +174,10 @@ class _ArchivedSeniorsScreenState extends State<ArchivedSeniorsScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   senior.birthYear == null
-                                      ? 'Senior profile'
-                                      : 'Born in ${senior.birthYear}',
+                                      ? _l10n.mgmt008
+                                      : _l10n.mgmtMessage00(
+                                          senior.birthYear.toString(),
+                                        ),
                                 ),
                               ],
                             ),
@@ -204,7 +202,7 @@ class _ArchivedSeniorsScreenState extends State<ArchivedSeniorsScreen> {
                                 )
                               : const Icon(Icons.restore),
                           label: Text(
-                            isRestoring ? 'Restoring...' : 'Restore Profile',
+                            isRestoring ? _l10n.mgmt036 : _l10n.mgmt037,
                           ),
                         ),
                       ),

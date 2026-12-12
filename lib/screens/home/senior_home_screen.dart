@@ -1,3 +1,6 @@
+import '../alarms/medication_alarm_screen.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -33,6 +36,69 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
       SeniorNotificationManager();
 
   MembershipProvider? _membershipProvider;
+  StreamSubscription<String>? _tapSubscription;
+  bool _alarmOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tapSubscription = NotificationService.instance.reminderTaps.stream.listen(
+      (_) => _openReminder(),
+    );
+  }
+
+  void _openReminder() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _loggingOut || _alarmOpen) return;
+
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+
+      final service = NotificationService.instance;
+      final parts = service.launchReminder?.split(':');
+      final provider = _membershipProvider;
+
+      if (parts == null ||
+          parts.length < 4 ||
+          provider == null ||
+          provider.isLoading ||
+          provider.error != null) {
+        return;
+      }
+
+      for (final membership in provider.seniorMemberships) {
+        if (membership.seniorId != parts[1]) continue;
+
+        service.launchReminder = null;
+        _alarmOpen = true;
+
+        debugPrint('[ALARM] Automatically opening ${parts[2]}');
+
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute(
+                builder: (_) => MedicationAlarmScreen(
+                  seniorId: membership.seniorId,
+                  seniorName: membership.seniorName,
+                  doseId: parts[2],
+                ),
+              ),
+            )
+            .whenComplete(() {
+              _alarmOpen = false;
+
+              if (mounted) {
+                _openReminder();
+              }
+            });
+
+        break;
+      }
+    });
+
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   bool _loggingOut = false;
   bool _requestingPermission = false;
@@ -72,10 +138,12 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
         .toSet();
 
     unawaited(_notificationManager.updateProfiles(seniorIds));
+    _openReminder();
   }
 
   // Request Android notification permission.
   Future<void> _enableNotifications() async {
+    final l10n = AppLocalizations.of(context);
     if (_requestingPermission || _loggingOut) return;
 
     setState(() {
@@ -90,9 +158,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            granted
-                ? 'Medication notifications enabled.'
-                : 'Notifications are unavailable or not permitted.',
+            granted ? l10n.notificationsEnabled : l10n.notificationsUnavailable,
           ),
         ),
       );
@@ -105,11 +171,9 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
       if (!mounted || _loggingOut) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to enable notifications. Please try again.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.notificationPermissionError)));
     } finally {
       if (mounted) {
         setState(() {
@@ -146,6 +210,8 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
   @override
   void dispose() {
     _membershipProvider?.removeListener(_updateNotifications);
+    unawaited(_tapSubscription?.cancel());
+    NotificationService.instance.launchReminder = null;
 
     unawaited(
       _cleanupNotifications().catchError((Object error) {
@@ -159,6 +225,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
   // Main Senior Dashboard.
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.watch<MembershipProvider>();
 
     return Scaffold(
@@ -179,14 +246,14 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.notifications_outlined),
-            tooltip: 'Enable medication notifications',
+            tooltip: l10n.enableMedicationNotifications,
           ),
 
           // Logout.
           IconButton(
             onPressed: _loggingOut ? null : _logout,
             icon: const Icon(Icons.logout),
-            tooltip: 'Log out',
+            tooltip: l10n.logout,
           ),
         ],
       ),
@@ -206,17 +273,17 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
             const SizedBox(height: 16),
 
             Text(
-              'Hello, ${widget.displayName}!',
+              l10n.welcome(widget.displayName),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
 
-            const Text(
-              "Let's keep track of your medicines today.",
+            Text(
+              l10n.seniorIntroduction,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18),
+              style: const TextStyle(fontSize: 18),
             ),
 
             const SizedBox(height: 28),
@@ -226,7 +293,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
             else if (provider.isLoading)
               const Center(child: CircularProgressIndicator())
             else if (provider.error != null)
-              _buildErrorState(provider)
+              _buildErrorState(context, provider)
             else if (provider.seniorMemberships.isEmpty)
               _buildUnlinkedState(context)
             else
@@ -240,7 +307,8 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
   }
 
   // Displayed when membership retrieval fails.
-  Widget _buildErrorState(MembershipProvider provider) {
+  Widget _buildErrorState(BuildContext context, MembershipProvider provider) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -250,10 +318,10 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
             const SizedBox(height: 16),
 
-            const Text(
-              'Unable to load your profile.',
+            Text(
+              l10n.unableLoadYourProfile,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 20),
+              style: const TextStyle(fontSize: 20),
             ),
 
             const SizedBox(height: 16),
@@ -263,7 +331,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 60),
               ),
-              child: const Text('Try Again', style: TextStyle(fontSize: 20)),
+              child: Text(l10n.retry, style: const TextStyle(fontSize: 20)),
             ),
           ],
         ),
@@ -273,6 +341,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
   // Connect a senior profile using an invitation code.
   Future<void> _joinUsingCode(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final joined = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -283,14 +352,14 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
     if (!context.mounted) return;
 
     if (joined == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your profile is now connected.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.yourProfileConnected)));
     }
   }
 
   // Displayed when the senior has no linked profile.
   Widget _buildUnlinkedState(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -300,19 +369,18 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
             const SizedBox(height: 16),
 
-            const Text(
-              'Connect Your Profile',
+            Text(
+              l10n.connectYourProfile,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 12),
 
-            const Text(
-              'Ask your caregiver for an invitation '
-              'code to access your medicines.',
+            Text(
+              l10n.askSeniorInvitation,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18),
+              style: const TextStyle(fontSize: 18),
             ),
 
             const SizedBox(height: 24),
@@ -323,10 +391,10 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
                 minimumSize: const Size(double.infinity, 64),
               ),
               icon: const Icon(Icons.vpn_key_outlined),
-              label: const Text(
-                'Enter Invitation Code',
+              label: Text(
+                l10n.enterInvitationCode,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18),
+                style: const TextStyle(fontSize: 18),
               ),
             ),
           ],
@@ -337,6 +405,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
   // Displayed when the senior has a linked profile.
   Widget _buildLinkedProfile(BuildContext context, Membership membership) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -346,9 +415,9 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'YOUR MEDICATION PROFILE',
-                  style: TextStyle(fontSize: 14),
+                Text(
+                  l10n.yourMedicationProfile,
+                  style: const TextStyle(fontSize: 14),
                 ),
 
                 const SizedBox(height: 8),
@@ -363,15 +432,15 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
                 const SizedBox(height: 8),
 
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.link, color: Colors.teal),
+                    const Icon(Icons.link, color: Colors.teal),
 
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
 
                     Text(
-                      'Linked profile',
-                      style: TextStyle(fontSize: 16, color: Colors.teal),
+                      l10n.linkedProfile,
+                      style: const TextStyle(fontSize: 16, color: Colors.teal),
                     ),
                   ],
                 ),
@@ -384,7 +453,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
         // Primary action: Today's Doses.
         _SeniorActionButton(
-          label: "Today's Doses",
+          label: l10n.todaysDoses,
           icon: Icons.calendar_today_outlined,
           color: const Color(0xFF0F766E),
           onPressed: () {
@@ -406,7 +475,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
         // View medicines only.
         _SeniorActionButton(
-          label: 'My Medicines',
+          label: l10n.myMedicines,
           icon: Icons.medication_outlined,
           color: const Color(0xFF2563EB),
           onPressed: () {
@@ -427,7 +496,7 @@ class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
 
         // View medication history.
         _SeniorActionButton(
-          label: 'Medication History',
+          label: l10n.medicationHistory,
           icon: Icons.history,
           color: Colors.blueGrey,
           onPressed: () {

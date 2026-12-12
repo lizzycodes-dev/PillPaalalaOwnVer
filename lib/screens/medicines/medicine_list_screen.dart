@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/medicine.dart';
@@ -22,6 +24,50 @@ class MedicineListScreen extends StatefulWidget {
 }
 
 class _MedicineListScreenState extends State<MedicineListScreen> {
+  String _managementLabel(String value) {
+    switch (value) {
+      case "Active":
+        return _l10n.mgmt093;
+      case "All":
+        return _l10n.mgmt103;
+      case "Capsule":
+        return _l10n.mgmt113;
+      case "Cream":
+        return _l10n.mgmt118;
+      case "Drops":
+        return _l10n.mgmt115;
+      case "Fri":
+        return _l10n.mgmt124;
+      case "Inhaler":
+        return _l10n.mgmt116;
+      case "Injection":
+        return _l10n.mgmt117;
+      case "Mon":
+        return _l10n.mgmt120;
+      case "Other":
+        return _l10n.mgmt119;
+      case "Paused":
+        return _l10n.mgmt092;
+      case "Sat":
+        return _l10n.mgmt125;
+      case "Sun":
+        return _l10n.mgmt126;
+      case "Syrup":
+        return _l10n.mgmt114;
+      case "Tablet":
+        return _l10n.mgmt112;
+      case "Thu":
+        return _l10n.mgmt123;
+      case "Tue":
+        return _l10n.mgmt121;
+      case "Wed":
+        return _l10n.mgmt122;
+      default:
+        return value;
+    }
+  }
+
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final FirestoreService _service = FirestoreService();
   final Set<String> _updatingMedicineIds = <String>{};
 
@@ -70,7 +116,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
     if (sorted.length == 7 &&
         sorted.toSet().containsAll([1, 2, 3, 4, 5, 6, 7])) {
-      return 'Every day';
+      return _l10n.mgmt091;
     }
 
     const labels = {
@@ -83,7 +129,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
       7: 'Sun',
     };
 
-    return sorted.map((day) => labels[day] ?? '?').join(', ');
+    return sorted.map((day) => _managementLabel(labels[day] ?? '?')).join(', ');
   }
 
   Widget _summaryCard({
@@ -147,7 +193,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 ),
 
                 Chip(
-                  label: Text(medicine.paused ? 'Paused' : 'Active'),
+                  label: Text(medicine.paused ? _l10n.mgmt092 : _l10n.mgmt093),
                   backgroundColor: medicine.paused
                       ? Colors.grey.shade200
                       : const Color(0xFFD6EEE9),
@@ -159,14 +205,14 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
             if (medicine.form != null && medicine.form!.isNotEmpty) ...[
               const SizedBox(height: 12),
 
-              Text('Form: ${medicine.form}'),
+              Text(_l10n.mgmtMessage08(_managementLabel(medicine.form!))),
             ],
 
             // Dosage instructions
             if (medicine.doseNote != null && medicine.doseNote!.isNotEmpty) ...[
               const SizedBox(height: 6),
 
-              Text('Dosage: ${medicine.doseNote}'),
+              Text(_l10n.mgmtMessage09(medicine.doseNote!)),
             ],
 
             const SizedBox(height: 12),
@@ -179,9 +225,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
                 const SizedBox(width: 8),
 
-                Expanded(
-                  child: Text(times.isEmpty ? 'No reminder times' : times),
-                ),
+                Expanded(child: Text(times.isEmpty ? _l10n.mgmt094 : times)),
               ],
             ),
 
@@ -208,7 +252,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
               const SizedBox(height: 12),
 
               Text(
-                'Notes: ${medicine.notes}',
+                _l10n.mgmtMessage10(medicine.notes!),
                 style: const TextStyle(color: Colors.black54),
               ),
             ],
@@ -227,7 +271,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                           ? null
                           : () => _editMedicine(medicine),
                       icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Edit'),
+                      label: Text(_l10n.mgmt095),
                     ),
                   ),
 
@@ -241,7 +285,9 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                       icon: Icon(
                         medicine.paused ? Icons.play_arrow : Icons.pause,
                       ),
-                      label: Text(medicine.paused ? 'Resume' : 'Pause'),
+                      label: Text(
+                        medicine.paused ? _l10n.mgmt096 : _l10n.mgmt097,
+                      ),
                     ),
                   ),
                 ],
@@ -267,9 +313,8 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
     if (!mounted) return;
 
     if (created == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Medicine added successfully!')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt040)));
     }
   }
 
@@ -279,7 +324,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
       backgroundColor: _backgroundColor,
 
       appBar: AppBar(
-        title: const Text('Medicines'),
+        title: Text(_l10n.mgmt048),
         backgroundColor: _backgroundColor,
       ),
 
@@ -289,7 +334,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
           : FloatingActionButton.extended(
               onPressed: _openAddMedicine,
               icon: const Icon(Icons.add),
-              label: const Text('Add Medicine'),
+              label: Text(_l10n.mgmt054),
               backgroundColor: _primaryColor,
               foregroundColor: Colors.white,
             ),
@@ -302,8 +347,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Failed to load medicines:\n'
-                  '${snapshot.error}',
+                  _l10n.mgmtMessage12(snapshot.error.toString()),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -345,7 +389,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
             children: [
               Text(
-                '${widget.seniorName}\'s Medicines',
+                _l10n.mgmtMessage11(widget.seniorName),
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -356,16 +400,20 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
               if (widget.readOnly) ...[
                 const SizedBox(height: 8),
 
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.shield_outlined, size: 18, color: _primaryColor),
+                    const Icon(
+                      Icons.shield_outlined,
+                      size: 18,
+                      color: _primaryColor,
+                    ),
 
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
 
                     Expanded(
                       child: Text(
-                        'Read-only access',
-                        style: TextStyle(
+                        _l10n.mgmt098,
+                        style: const TextStyle(
                           color: _primaryColor,
                           fontWeight: FontWeight.w500,
                         ),
@@ -388,11 +436,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.event_repeat),
-                  label: Text(
-                    _generatingDoses
-                        ? 'Generating doses...'
-                        : 'Generate Next 7 Days',
-                  ),
+                  label: Text(_generatingDoses ? _l10n.mgmt099 : _l10n.mgmt100),
                 ),
 
               const SizedBox(height: 16),
@@ -401,19 +445,19 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
               Row(
                 children: [
                   _summaryCard(
-                    label: 'Total',
+                    label: _l10n.mgmt101,
                     count: medicines.length,
                     icon: Icons.medication,
                   ),
 
                   _summaryCard(
-                    label: 'Active',
+                    label: _l10n.mgmt093,
                     count: activeCount,
                     icon: Icons.check_circle_outline,
                   ),
 
                   _summaryCard(
-                    label: 'Paused',
+                    label: _l10n.mgmt092,
                     count: pausedCount,
                     icon: Icons.pause_circle_outline,
                   ),
@@ -424,10 +468,10 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
               // Search medicines
               TextField(
-                decoration: const InputDecoration(
-                  hintText: 'Search medicines...',
-                  prefixIcon: Icon(Icons.search),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  hintText: _l10n.mgmt102,
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (value) {
                   setState(() {
@@ -443,7 +487,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 spacing: 8,
                 children: ['All', 'Active', 'Paused'].map((filter) {
                   return ChoiceChip(
-                    label: Text(filter),
+                    label: Text(_managementLabel(filter)),
                     selected: _selectedFilter == filter,
                     onSelected: (_) {
                       setState(() {
@@ -471,18 +515,15 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
                         const SizedBox(height: 12),
 
-                        const Text(
-                          'No medicines added yet.',
-                          style: TextStyle(fontSize: 16),
+                        Text(
+                          _l10n.mgmt104,
+                          style: const TextStyle(fontSize: 16),
                         ),
 
                         const SizedBox(height: 6),
 
                         Text(
-                          widget.readOnly
-                              ? 'Medicines will appear here '
-                                    'once added by the caregiver.'
-                              : 'Tap Add Medicine to get started.',
+                          widget.readOnly ? _l10n.mgmt105 : _l10n.mgmt106,
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -491,10 +532,10 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 )
               // No matching search results
               else if (filtered.isEmpty)
-                const Center(
+                Center(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('No medicines match your search or filter.'),
+                    padding: const EdgeInsets.all(24),
+                    child: Text(_l10n.mgmt107),
                   ),
                 )
               // Display medicine cards
@@ -532,20 +573,13 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Medicine updated and reminders refreshed successfully!',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt108)));
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Medicine saved, but reminder regeneration failed: $e'),
-        ),
+        SnackBar(content: Text(_l10n.mgmtMessage23(e.toString()))),
       );
     }
   }
@@ -561,14 +595,12 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(newPaused ? 'Pause Medicine?' : 'Resume Medicine?'),
+        title: Text(newPaused ? _l10n.mgmt109 : _l10n.mgmt110),
 
         content: Text(
           newPaused
-              ? 'Pause reminders for ${medicine.name}? '
-                    'Its schedule will be preserved.'
-              : 'Resume the saved reminder schedule '
-                    'for ${medicine.name}?',
+              ? _l10n.mgmtMessage13(medicine.name)
+              : _l10n.mgmtMessage14(medicine.name),
         ),
 
         actions: [
@@ -576,14 +608,14 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
             onPressed: () {
               Navigator.pop(dialogContext, false);
             },
-            child: const Text('Cancel'),
+            child: Text(_l10n.mgmt032),
           ),
 
           FilledButton(
             onPressed: () {
               Navigator.pop(dialogContext, true);
             },
-            child: Text(newPaused ? 'Pause' : 'Resume'),
+            child: Text(newPaused ? _l10n.mgmt097 : _l10n.mgmt096),
           ),
         ],
       ),
@@ -621,17 +653,17 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
         SnackBar(
           content: Text(
             newPaused
-                ? '${medicine.name} paused successfully!'
-                : '${medicine.name} resumed successfully!',
+                ? _l10n.mgmtMessage15(medicine.name)
+                : _l10n.mgmtMessage16(medicine.name),
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to update medicine: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.mgmtMessage24(e.toString()))),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -660,17 +692,16 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            count == 0
-                ? 'No new doses generated.'
-                : '$count new dose(s) generated successfully!',
+            count == 0 ? _l10n.mgmt111 : _l10n.mgmtMessage17(count.toString()),
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Dose generation failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.mgmtMessage25(e.toString()))),
+      );
     } finally {
       if (mounted) {
         setState(() {

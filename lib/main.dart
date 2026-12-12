@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/cupertino.dart';
 
 import 'l10n/app_localizations.dart';
+import 'guest_language.dart';
 import 'firebase_options.dart';
 
 import 'models/app_user.dart';
@@ -25,6 +26,7 @@ import 'screens/home/standard_home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadGuestLanguage();
 
   try {
     debugPrint('[FIREBASE] Initializing Firebase...');
@@ -51,16 +53,24 @@ Future<void> main() async {
     debugPrintStack(stackTrace: stackTrace);
 
     runApp(
-      const MaterialApp(
+      MaterialApp(
+        locale: guestLanguage.value,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          CebuanoMaterialDelegate(),
+          CebuanoCupertinoDelegate(),
+          ...AppLocalizations.localizationsDelegates,
+        ],
         debugShowCheckedModeBanner: false,
         home: Scaffold(
           body: Center(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text(
-                'Unable to initialize PillPaalala.\n'
-                'Please check the application logs.',
-                textAlign: TextAlign.center,
+              child: Builder(
+                builder: (context) => Text(
+                  AppLocalizations.of(context).authUi33,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           ),
@@ -97,9 +107,15 @@ class _PillPaalalaAppState extends State<PillPaalalaApp> {
       stream: _authStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const AppShell(
+          return AppShell(
             key: ValueKey('auth-error'),
-            home: Scaffold(body: Center(child: Text('Authentication error.'))),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: Text(AppLocalizations.of(context).authUi27),
+                ),
+              ),
+            ),
           );
         }
 
@@ -182,60 +198,67 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: _settingsStream,
-      builder: (context, snapshot) {
-        final data = snapshot.data?.data();
+    return ValueListenableBuilder<Locale>(
+      valueListenable: guestLanguage,
+      builder: (context, guestLocale, _) =>
+          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: _settingsStream,
+            builder: (context, snapshot) {
+              final data = snapshot.data?.data();
 
-        final savedLanguage = data?['language'];
+              final guest = guestLanguage.value.languageCode;
+              final savedLanguage = widget.uid == null
+                  ? guest
+                  : data?['language'];
 
-        final language = ['en', 'fil', 'ceb'].contains(savedLanguage)
-            ? savedLanguage as String
-            : 'en';
+              final language = ['en', 'fil', 'ceb'].contains(savedLanguage)
+                  ? savedLanguage as String
+                  : 'en';
 
-        final savedScale = data?['textScale'];
+              final savedScale = data?['textScale'];
 
-        final scale = savedScale is num
-            ? savedScale.toDouble().clamp(1.0, 1.5).toDouble()
-            : 1.0;
+              final scale = savedScale is num
+                  ? savedScale.toDouble().clamp(1.0, 1.5).toDouble()
+                  : 1.0;
 
-        return MaterialApp(
-          title: 'PillPaalala',
-          debugShowCheckedModeBanner: false,
+              return MaterialApp(
+                title: 'PillPaalala',
+                debugShowCheckedModeBanner: false,
 
-          locale: Locale(language),
+                locale: Locale(language),
 
-          localizationsDelegates: const [
-            CebuanoMaterialDelegate(),
-            CebuanoCupertinoDelegate(),
-            ...AppLocalizations.localizationsDelegates,
-          ],
+                localizationsDelegates: const [
+                  CebuanoMaterialDelegate(),
+                  CebuanoCupertinoDelegate(),
+                  ...AppLocalizations.localizationsDelegates,
+                ],
 
-          supportedLocales: AppLocalizations.supportedLocales,
+                supportedLocales: AppLocalizations.supportedLocales,
 
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF0F766E),
-            ),
-            useMaterial3: true,
+                theme: ThemeData(
+                  colorScheme: ColorScheme.fromSeed(
+                    seedColor: const Color(0xFF0F766E),
+                  ),
+                  useMaterial3: true,
+                ),
+
+                builder: (context, child) {
+                  final mediaQuery = MediaQuery.of(context);
+
+                  final systemScale = mediaQuery.textScaler.scale(16.0) / 16.0;
+
+                  return MediaQuery(
+                    data: mediaQuery.copyWith(
+                      textScaler: TextScaler.linear(systemScale * scale),
+                    ),
+                    child: child ?? const SizedBox.shrink(),
+                  );
+                },
+
+                home: widget.home,
+              );
+            },
           ),
-
-          builder: (context, child) {
-            final mediaQuery = MediaQuery.of(context);
-
-            final systemScale = mediaQuery.textScaler.scale(16.0) / 16.0;
-
-            return MediaQuery(
-              data: mediaQuery.copyWith(
-                textScaler: TextScaler.linear(systemScale * scale),
-              ),
-              child: child ?? const SizedBox.shrink(),
-            );
-          },
-
-          home: widget.home,
-        );
-      },
     );
   }
 }
@@ -301,7 +324,7 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to log out. Please try again.')),
+        SnackBar(content: Text(AppLocalizations.of(context).authUi28)),
       );
     }
   }
@@ -327,8 +350,8 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
 
                     const SizedBox(height: 16),
 
-                    const Text(
-                      'Unable to load your profile.',
+                    Text(
+                      AppLocalizations.of(context).authUi29,
                       textAlign: TextAlign.center,
                     ),
 
@@ -338,12 +361,12 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
                       onPressed: () {
                         setState(_loadProfile);
                       },
-                      child: const Text('Retry'),
+                      child: Text(AppLocalizations.of(context).authUi30),
                     ),
 
                     TextButton(
                       onPressed: _logout,
-                      child: const Text('Log Out'),
+                      child: Text(AppLocalizations.of(context).authUi31),
                     ),
                   ],
                 ),
@@ -399,7 +422,7 @@ class RoleBasedHome extends StatelessWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to log out. Please try again.')),
+        SnackBar(content: Text(AppLocalizations.of(context).authUi28)),
       );
     }
   }
@@ -443,8 +466,8 @@ class RoleBasedHome extends StatelessWidget {
 
                   const SizedBox(height: 16),
 
-                  const Text(
-                    'Invalid account type.',
+                  Text(
+                    AppLocalizations.of(context).authUi32,
                     textAlign: TextAlign.center,
                   ),
 
@@ -452,7 +475,7 @@ class RoleBasedHome extends StatelessWidget {
 
                   FilledButton(
                     onPressed: () => _logout(context),
-                    child: const Text('Log Out'),
+                    child: Text(AppLocalizations.of(context).authUi31),
                   ),
                 ],
               ),

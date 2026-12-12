@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../guest_language.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -38,8 +42,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (!success) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(auth.error ?? 'Login failed.')));
+      debugPrint(auth.error);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).authUi07)),
+      );
     }
   }
 
@@ -60,6 +66,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    GuestLanguageSelector(enabled: !auth.isLoading),
+                    const SizedBox(height: 16),
                     const Icon(
                       Icons.medication_liquid,
                       size: 80,
@@ -76,8 +84,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Your medicine reminder companion',
+                    Text(
+                      AppLocalizations.of(context).authUi00,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 40),
@@ -85,14 +93,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email Address',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).authUi01,
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'Enter your email'
+                          ? AppLocalizations.of(context).authUi02
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -101,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Password',
+                        labelText: AppLocalizations.of(context).authUi03,
                         prefixIcon: const Icon(Icons.lock_outline),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
@@ -116,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       validator: (value) => value == null || value.isEmpty
-                          ? 'Enter your password'
+                          ? AppLocalizations.of(context).authUi04
                           : null,
                     ),
                     const SizedBox(height: 24),
@@ -127,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: auth.isLoading ? null : _login,
                         child: auth.isLoading
                             ? const CircularProgressIndicator()
-                            : const Text('Log In'),
+                            : Text(AppLocalizations.of(context).authUi05),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -143,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               );
                             },
-                      child: const Text("Don't have an account? Register"),
+                      child: Text(AppLocalizations.of(context).authUi06),
                     ),
                   ],
                 ),

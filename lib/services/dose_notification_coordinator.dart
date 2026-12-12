@@ -1,3 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -20,6 +23,9 @@ class DoseNotificationCoordinator {
   StreamSubscription<List<Dose>>? _doseSubscription;
   StreamSubscription<ReminderSettings>? _settingsSubscription;
 
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  _languageSubscription;
+  String? _language;
   List<Dose>? _latestDoses;
   ReminderSettings? _latestSettings;
 
@@ -37,6 +43,33 @@ class DoseNotificationCoordinator {
     }
 
     _running = true;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      _languageSubscription = FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              if (!_running) return;
+              final value = snapshot.data()?['language'];
+              final language = value == 'fil' || value == 'ceb'
+                  ? value as String
+                  : 'en';
+              if (_language == language) return;
+              _language = language;
+              _requestSync();
+            },
+            onError: (Object error) {
+              debugPrint('[COORDINATOR] Language stream error: $error');
+              if (!_running) return;
+              _language ??= 'en';
+              _requestSync();
+            },
+          );
+    } else {
+      _language = 'en';
+    }
 
     _doseSubscription = _firestoreService
         .watchDoses(seniorId)
@@ -108,7 +141,7 @@ class DoseNotificationCoordinator {
         final doses = _latestDoses;
         final settings = _latestSettings;
 
-        if (doses == null || settings == null) {
+        if (doses == null || settings == null || _language == null) {
           continue;
         }
 
@@ -116,6 +149,7 @@ class DoseNotificationCoordinator {
           seniorId: seniorId,
           doses: doses,
           remindersEnabled: settings.enabled,
+          language: _language,
         );
       }
     } catch (error) {
@@ -135,6 +169,8 @@ class DoseNotificationCoordinator {
 
     await _doseSubscription?.cancel();
     await _settingsSubscription?.cancel();
+    await _languageSubscription?.cancel();
+    _languageSubscription = null;
 
     _doseSubscription = null;
     _settingsSubscription = null;
@@ -143,6 +179,7 @@ class DoseNotificationCoordinator {
 
     _latestDoses = null;
     _latestSettings = null;
+    _language = null;
 
     if (cancelReminders) {
       await _syncService.cancelSeniorReminders(seniorId);

@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +15,7 @@ class JoinInvitationScreen extends StatefulWidget {
 }
 
 class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final _service = InvitationService();
   final _controller = TextEditingController();
   final _formKey = GlobalKey<FormState>();
@@ -22,8 +25,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
 
   bool get _isSenior => widget.expectedRole == 'senior';
 
-  Color get _primaryColor =>
-      _isSenior ? const Color(0xFF0F766E) : const Color(0xFF2563EB);
+  Color get _primaryColor => _isSenior ? Color(0xFF0F766E) : Color(0xFF2563EB);
 
   String _normalizeCode(String value) {
     return value.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
@@ -44,7 +46,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = 'Unable to paste the invitation code.';
+        _error = _l10n.inviteUi026;
       });
     }
   }
@@ -71,11 +73,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error =
-            'Unable to connect your profile. '
-            'The code may be invalid, expired, already used, '
-            'or intended for another account role. '
-            'Check your connection and try again.';
+        _error = _l10n.inviteUi027;
       });
     } finally {
       if (mounted) {
@@ -95,40 +93,34 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF6F8F5),
-        appBar: AppBar(title: const Text('Join Using Code')),
+        backgroundColor: Color(0xFFF6F8F5),
+        appBar: AppBar(title: Text(_l10n.inviteUi028)),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              constraints: BoxConstraints(maxWidth: 600),
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
                   Icon(Icons.link, size: 80, color: _primaryColor),
 
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
 
                   Text(
-                    _isSenior
-                        ? 'Connect Your Profile'
-                        : 'Connect to Your Loved One',
+                    _isSenior ? _l10n.inviteUi029 : _l10n.inviteUi030,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                   ),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
 
                   Text(
-                    'Enter the invitation code provided '
-                    'by your caregiver.',
+                    _l10n.inviteUi031,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: _isSenior ? 20 : 16),
                   ),
 
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
 
                   Card(
                     child: Padding(
@@ -139,14 +131,14 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Invitation Code',
+                              _l10n.inviteUi032,
                               style: TextStyle(
                                 fontSize: _isSenior ? 20 : 16,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
 
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12),
 
                             TextFormField(
                               controller: _controller,
@@ -157,7 +149,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                               maxLines: 2,
                               style: TextStyle(fontSize: _isSenior ? 22 : 18),
                               decoration: InputDecoration(
-                                hintText: 'Enter or paste code',
+                                hintText: _l10n.inviteUi033,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -166,29 +158,29 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                                 final code = _normalizeCode(value ?? '');
 
                                 if (code.isEmpty) {
-                                  return 'Enter an invitation code.';
+                                  return _l10n.inviteUi034;
                                 }
 
                                 if (!RegExp(r'^[A-F0-9]{32}$').hasMatch(code)) {
-                                  return 'Enter a valid 32-character code.';
+                                  return _l10n.inviteUi035;
                                 }
 
                                 return null;
                               },
                             ),
 
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12),
 
                             OutlinedButton.icon(
                               onPressed: _busy ? null : _pasteCode,
                               style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(double.infinity, 52),
+                                minimumSize: Size(double.infinity, 52),
                               ),
-                              icon: const Icon(Icons.content_paste),
-                              label: const Text('Paste Code'),
+                              icon: Icon(Icons.content_paste),
+                              label: Text(_l10n.inviteUi036),
                             ),
 
-                            const SizedBox(height: 20),
+                            SizedBox(height: 20),
 
                             FilledButton.icon(
                               onPressed: _busy ? null : _join,
@@ -199,23 +191,23 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                                   _isSenior ? 72 : 56,
                                 ),
                               ),
-                              icon: const Icon(Icons.link),
+                              icon: Icon(Icons.link),
                               label: Text(
-                                _busy ? 'Connecting...' : 'Connect Profile',
+                                _busy ? _l10n.inviteUi037 : _l10n.inviteUi038,
                                 style: TextStyle(fontSize: _isSenior ? 22 : 16),
                               ),
                             ),
 
                             if (_busy) ...[
-                              const SizedBox(height: 20),
-                              const Center(child: CircularProgressIndicator()),
+                              SizedBox(height: 20),
+                              Center(child: CircularProgressIndicator()),
                             ],
 
                             if (_error != null) ...[
-                              const SizedBox(height: 16),
+                              SizedBox(height: 16),
                               Text(
                                 _error!,
-                                style: const TextStyle(color: Colors.red),
+                                style: TextStyle(color: Colors.red),
                                 textAlign: TextAlign.center,
                               ),
                             ],
@@ -225,18 +217,13 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
 
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        _isSenior
-                            ? 'Once connected, you can view your '
-                                  'medicines and record your medication intake.'
-                            : 'Once connected, you can monitor your '
-                                  'loved one’s medication status. '
-                                  'Your access is read-only.',
+                        _isSenior ? _l10n.inviteUi039 : _l10n.inviteUi040,
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: _isSenior ? 18 : 14),
                       ),

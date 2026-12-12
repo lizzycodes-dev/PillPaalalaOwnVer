@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../services/firestore_service.dart';
@@ -10,6 +12,7 @@ class AddSeniorScreen extends StatefulWidget {
 }
 
 class _AddSeniorScreenState extends State<AddSeniorScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
@@ -47,16 +50,16 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Senior profile created successfully!')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt009)));
 
       Navigator.pop(context, seniorId);
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Failed to save senior: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.mgmtMessage18(e.toString()))),
+      );
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -69,7 +72,7 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8F5),
       appBar: AppBar(
-        title: const Text('Add Senior Profile'),
+        title: Text(_l10n.mgmt010),
         backgroundColor: const Color(0xFFF6F8F5),
       ),
       body: SafeArea(
@@ -92,28 +95,29 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  const Text(
-                    'Senior Information',
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+                  Text(
+                    _l10n.mgmt011,
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
 
-                  const Text(
-                    'Enter the details of the senior you will care for.',
-                  ),
+                  Text(_l10n.mgmt012),
                   const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _nameController,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Full Name *',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt013,
+                      prefixIcon: const Icon(Icons.person_outline),
+                      border: const OutlineInputBorder(),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter the senior\'s name';
+                        return _l10n.mgmt014;
                       }
                       return null;
                     },
@@ -123,11 +127,11 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
                   TextFormField(
                     controller: _birthYearController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Birth Year (Optional)',
-                      hintText: 'Example: 1955',
-                      prefixIcon: Icon(Icons.calendar_today_outlined),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt016,
+                      hintText: _l10n.mgmt017,
+                      prefixIcon: const Icon(Icons.calendar_today_outlined),
+                      border: const OutlineInputBorder(),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
@@ -138,7 +142,7 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
                       final currentYear = DateTime.now().year;
 
                       if (year == null || year < 1900 || year > currentYear) {
-                        return 'Enter a valid birth year';
+                        return _l10n.mgmt018;
                       }
 
                       return null;
@@ -149,11 +153,11 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
                   TextFormField(
                     controller: _notesController,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes (Optional)',
-                      hintText: 'Additional information',
-                      prefixIcon: Icon(Icons.notes),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt019,
+                      hintText: _l10n.mgmt020,
+                      prefixIcon: const Icon(Icons.notes),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -161,11 +165,11 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
                   TextFormField(
                     controller: _contactController,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Emergency Contact (Optional)',
-                      hintText: 'Name and phone number',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt021,
+                      hintText: _l10n.mgmt022,
+                      prefixIcon: const Icon(Icons.phone_outlined),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -181,15 +185,15 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_outlined),
-                      label: Text(_isSaving ? 'Saving...' : 'Save Profile'),
+                      label: Text(_isSaving ? _l10n.mgmt023 : _l10n.mgmt024),
                     ),
                   ),
                   const SizedBox(height: 12),
 
-                  const Text(
-                    'Only authorized caregivers can manage this profile.',
+                  Text(
+                    _l10n.mgmt025,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ],
               ),

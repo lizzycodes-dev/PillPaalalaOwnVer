@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,36 @@ import '../providers/sync_provider.dart';
 
 class SyncIndicator extends StatelessWidget {
   const SyncIndicator({super.key});
+
+  String _localizedLabel(AppLocalizations l10n, SyncStatus status) {
+    switch (status) {
+      case SyncStatus.checking:
+        return l10n.syncChecking;
+      case SyncStatus.synced:
+        return l10n.syncSynced;
+      case SyncStatus.syncing:
+        return l10n.syncSyncing;
+      case SyncStatus.cached:
+        return l10n.syncCached;
+      case SyncStatus.error:
+        return l10n.syncError;
+    }
+  }
+
+  String _localizedDescription(AppLocalizations l10n, SyncStatus status) {
+    switch (status) {
+      case SyncStatus.checking:
+        return l10n.syncCheckingDescription;
+      case SyncStatus.synced:
+        return l10n.syncSyncedDescription;
+      case SyncStatus.syncing:
+        return l10n.syncSyncingDescription;
+      case SyncStatus.cached:
+        return l10n.syncCachedDescription;
+      case SyncStatus.error:
+        return l10n.syncErrorDescription;
+    }
+  }
 
   IconData _getIcon(SyncStatus status) {
     switch (status) {
@@ -47,12 +79,13 @@ class SyncIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.watch<SyncProvider>();
     final status = provider.status;
     final color = _getColor(status);
 
     return IconButton(
-      tooltip: provider.statusLabel,
+      tooltip: _localizedLabel(l10n, status),
       onPressed: () => _showStatus(context, provider),
       icon: status == SyncStatus.checking || status == SyncStatus.syncing
           ? SizedBox(
@@ -72,14 +105,18 @@ class SyncIndicator extends StatelessWidget {
           value: provider,
           child: Consumer<SyncProvider>(
             builder: (context, sync, child) {
+              final l10n = AppLocalizations.of(context);
               final status = sync.status;
               final color = _getColor(status);
 
               return AlertDialog(
                 icon: Icon(_getIcon(status), size: 48, color: color),
-                title: Text(sync.statusLabel, textAlign: TextAlign.center),
+                title: Text(
+                  _localizedLabel(l10n, status),
+                  textAlign: TextAlign.center,
+                ),
                 content: Text(
-                  sync.statusDescription,
+                  _localizedDescription(l10n, status),
                   textAlign: TextAlign.center,
                 ),
                 actions: [
@@ -87,13 +124,13 @@ class SyncIndicator extends StatelessWidget {
                     onPressed: () {
                       sync.retry();
                     },
-                    child: const Text('Refresh Status'),
+                    child: Text(l10n.refreshStatus),
                   ),
                   FilledButton(
                     onPressed: () {
                       Navigator.pop(dialogContext);
                     },
-                    child: const Text('Close'),
+                    child: Text(l10n.close),
                   ),
                 ],
               );

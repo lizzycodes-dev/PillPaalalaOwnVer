@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -22,12 +24,13 @@ class CaregiverHomeScreen extends StatelessWidget {
   void _openSeniorsList(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => SeniorsListScreen()),
+      MaterialPageRoute(builder: (_) => const SeniorsListScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.watch<MembershipProvider>();
 
     return Scaffold(
@@ -39,7 +42,7 @@ class CaregiverHomeScreen extends StatelessWidget {
           IconButton(
             onPressed: onLogout,
             icon: const Icon(Icons.logout),
-            tooltip: 'Log out',
+            tooltip: l10n.logout,
           ),
         ],
       ),
@@ -48,20 +51,24 @@ class CaregiverHomeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Welcome, $displayName!',
+              l10n.welcome(displayName),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
 
-            const Row(
+            Row(
               children: [
-                Icon(Icons.shield_outlined, color: _primaryColor, size: 20),
-                SizedBox(width: 8),
+                const Icon(
+                  Icons.shield_outlined,
+                  color: _primaryColor,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
                 Text(
-                  'Caregiver Account',
-                  style: TextStyle(
+                  l10n.caregiverAccount,
+                  style: const TextStyle(
                     color: _primaryColor,
                     fontWeight: FontWeight.w600,
                   ),
@@ -71,24 +78,21 @@ class CaregiverHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            const Text(
-              'Manage your seniors and help them '
-              'stay on track with their medications.',
-            ),
+            Text(l10n.caregiverIntroduction),
 
             const SizedBox(height: 24),
 
             if (provider.isLoading)
               const Center(child: CircularProgressIndicator())
             else if (provider.error != null)
-              _buildErrorState(provider)
+              _buildErrorState(context, provider)
             else ...[
               _buildSummaryCard(context, provider.caregiverMemberships.length),
 
               const SizedBox(height: 24),
 
               Text(
-                'My Seniors',
+                l10n.mySeniors,
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
@@ -96,7 +100,7 @@ class CaregiverHomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
 
               if (provider.caregiverMemberships.isEmpty)
-                _buildEmptyState()
+                _buildEmptyState(context)
               else
                 ...provider.caregiverMemberships.map(
                   (membership) => _buildMembershipTile(context, membership),
@@ -109,13 +113,13 @@ class CaregiverHomeScreen extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => _openSeniorsList(context),
                   icon: const Icon(Icons.manage_accounts),
-                  label: const Text('Manage My Seniors'),
+                  label: Text(l10n.manageMySeniors),
                 ),
               ),
 
               const SizedBox(height: 24),
 
-              _buildAccessInformation(),
+              _buildAccessInformation(context),
             ],
           ],
         ),
@@ -124,6 +128,7 @@ class CaregiverHomeScreen extends StatelessWidget {
   }
 
   Widget _buildSummaryCard(BuildContext context, int count) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       elevation: 0,
       color: const Color(0xFFD6EEE9),
@@ -144,9 +149,9 @@ class CaregiverHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 4),
 
-            const Text(
-              'Senior Profiles',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            Text(
+              l10n.seniorProfiles,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -155,6 +160,7 @@ class CaregiverHomeScreen extends StatelessWidget {
   }
 
   Widget _buildMembershipTile(BuildContext context, Membership membership) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -166,44 +172,42 @@ class CaregiverHomeScreen extends StatelessWidget {
           membership.seniorName,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: const Text('Manage senior profile'),
+        subtitle: Text(l10n.manageSeniorProfile),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _openSeniorsList(context),
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return const Card(
+  Widget _buildEmptyState(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
       elevation: 0,
       child: Padding(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(Icons.people_outline, size: 48, color: _primaryColor),
+            const Icon(Icons.people_outline, size: 48, color: _primaryColor),
 
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
 
             Text(
-              'No Senior Profiles Yet',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              l10n.noSeniorProfiles,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
 
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
 
-            Text(
-              'Create your first senior profile to '
-              'start managing medication schedules.',
-              textAlign: TextAlign.center,
-            ),
+            Text(l10n.createFirstSenior, textAlign: TextAlign.center),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildErrorState(MembershipProvider provider) {
+  Widget _buildErrorState(BuildContext context, MembershipProvider provider) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -213,16 +217,13 @@ class CaregiverHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            const Text(
-              'Unable to load senior profiles.',
-              textAlign: TextAlign.center,
-            ),
+            Text(l10n.unableLoadSeniors, textAlign: TextAlign.center),
 
             const SizedBox(height: 12),
 
             OutlinedButton(
               onPressed: provider.startListening,
-              child: const Text('Retry'),
+              child: Text(l10n.retry),
             ),
           ],
         ),
@@ -230,7 +231,8 @@ class CaregiverHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAccessInformation() {
+  Widget _buildAccessInformation(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       elevation: 0,
       color: const Color(0xFFE7F3EF),
@@ -247,9 +249,9 @@ class CaregiverHomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Caregiver Access',
-                    style: TextStyle(
+                  Text(
+                    l10n.caregiverAccess,
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: _primaryColor,
                     ),
@@ -258,9 +260,7 @@ class CaregiverHomeScreen extends StatelessWidget {
                   const SizedBox(height: 4),
 
                   Text(
-                    'You can manage your senior profiles, '
-                    'medicines, schedules, and '
-                    'medication records.',
+                    l10n.caregiverAccessDescription,
                     style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
                   ),
                 ],

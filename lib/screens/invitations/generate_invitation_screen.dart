@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -21,6 +23,7 @@ class GenerateInvitationScreen extends StatefulWidget {
 }
 
 class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final _service = InvitationService();
 
   String _role = 'family';
@@ -53,9 +56,7 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error =
-            'Unable to generate invitation. '
-            'Check your connection and try again.';
+        _error = _l10n.inviteUi000;
       });
     } finally {
       if (mounted) {
@@ -74,15 +75,13 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Invitation code copied.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.inviteUi001)));
     } catch (_) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Unable to copy the code.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.inviteUi002)));
     }
   }
 
@@ -94,19 +93,16 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Revoke Invitation?'),
-        content: const Text(
-          'This code will no longer be usable. '
-          'Existing linked accounts will not be removed.',
-        ),
+        title: Text(_l10n.inviteUi003),
+        content: Text(_l10n.inviteUi004),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(_l10n.inviteUi005),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Revoke'),
+            child: Text(_l10n.inviteUi006),
           ),
         ],
       ),
@@ -126,16 +122,13 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
 
       setState(() => _invitation = null);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invitation revoked successfully.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.inviteUi007)));
     } catch (_) {
       if (!mounted) return;
 
       setState(() {
-        _error =
-            'Unable to revoke this invitation. '
-            'It may have already been used.';
+        _error = _l10n.inviteUi008;
       });
     } finally {
       if (mounted) {
@@ -149,120 +142,105 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
     final invitation = _invitation;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F5),
-      appBar: AppBar(title: const Text('Generate Invitation')),
+      backgroundColor: Color(0xFFF6F8F5),
+      appBar: AppBar(title: Text(_l10n.inviteUi009)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: BoxConstraints(maxWidth: 600),
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Icon(
-                  Icons.person_add_alt_1,
-                  size: 64,
-                  color: _primaryColor,
-                ),
-                const SizedBox(height: 16),
+                Icon(Icons.person_add_alt_1, size: 64, color: _primaryColor),
+                SizedBox(height: 16),
 
                 Text(
-                  'Invite to ${widget.seniorName}',
+                  _l10n.inviteMsg00(widget.seniorName),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
 
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
 
-                const Text(
-                  'Connect a family member or senior '
-                  'to this medication profile.',
-                  textAlign: TextAlign.center,
-                ),
+                Text(_l10n.inviteUi010, textAlign: TextAlign.center),
 
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
 
                 if (invitation == null) ...[
-                  const Text(
-                    'Select Account Role',
+                  Text(
+                    _l10n.inviteUi011,
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
 
                   _roleCard(
                     role: 'family',
-                    title: 'Family',
-                    description:
-                        'View medicines, schedules and '
-                        'medication history.',
+                    title: _l10n.inviteUi012,
+                    description: _l10n.inviteUi014,
                     icon: Icons.people_outline,
                   ),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
 
                   _roleCard(
                     role: 'senior',
-                    title: 'Senior',
-                    description:
-                        'View medicines and record '
-                        'medication intake.',
+                    title: _l10n.inviteUi013,
+                    description: _l10n.inviteUi015,
                     icon: Icons.person_outline,
                   ),
 
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
 
                   FilledButton.icon(
                     onPressed: _busy ? null : _generate,
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 56),
+                      minimumSize: Size(double.infinity, 56),
                     ),
-                    icon: const Icon(Icons.vpn_key_outlined),
-                    label: const Text('Generate Invitation Code'),
+                    icon: Icon(Icons.vpn_key_outlined),
+                    label: Text(_l10n.inviteUi016),
                   ),
                 ] else ...[
                   _invitationCard(invitation),
                 ],
 
                 if (_busy) ...[
-                  const SizedBox(height: 20),
-                  const Center(child: CircularProgressIndicator()),
+                  SizedBox(height: 20),
+                  Center(child: CircularProgressIndicator()),
                 ],
 
                 if (_error != null) ...[
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   Text(
                     _error!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
+                    style: TextStyle(color: Colors.red),
                   ),
                 ],
 
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
 
-                const Card(
+                Card(
                   child: Padding(
                     padding: EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Invitation Information',
+                          _l10n.inviteUi017,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                           ),
                         ),
                         SizedBox(height: 12),
-                        Text('• Valid for up to 24 hours.'),
+                        Text(_l10n.inviteUi018),
                         SizedBox(height: 6),
-                        Text('• Each code can only be used once.'),
+                        Text(_l10n.inviteUi019),
                         SizedBox(height: 6),
-                        Text('• The account role must match.'),
+                        Text(_l10n.inviteUi020),
                         SizedBox(height: 6),
-                        Text('• Share the code privately.'),
+                        Text(_l10n.inviteUi021),
                       ],
                     ),
                   ),
@@ -284,7 +262,7 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
     final selected = _role == role;
 
     return Card(
-      color: selected ? const Color(0xFFCCFBF1) : Colors.white,
+      color: selected ? Color(0xFFCCFBF1) : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
@@ -295,7 +273,7 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         leading: Icon(icon, size: 32, color: _primaryColor),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(description),
         trailing: Icon(
           selected ? Icons.check_circle : Icons.radio_button_unchecked,
@@ -315,36 +293,38 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            const Icon(
-              Icons.check_circle_outline,
-              size: 48,
-              color: _primaryColor,
-            ),
+            Icon(Icons.check_circle_outline, size: 48, color: _primaryColor),
 
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
 
-            const Text(
-              'Invitation Generated',
+            Text(
+              _l10n.inviteUi022,
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
 
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
 
-            Text('${invitation.roleLabel} Invitation'),
+            Text(
+              _l10n.inviteMsg01(
+                invitation.roleLabel == 'Senior'
+                    ? _l10n.inviteUi013
+                    : _l10n.inviteUi012,
+              ),
+            ),
 
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
 
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFCCFBF1),
+                color: Color(0xFFCCFBF1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: SelectableText(
                 invitation.code,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 2,
@@ -353,38 +333,38 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
               ),
             ),
 
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
 
-            Text('Expires: $expiry', textAlign: TextAlign.center),
+            Text(_l10n.inviteMsg02(expiry), textAlign: TextAlign.center),
 
-            const SizedBox(height: 20),
+            SizedBox(height: 20),
 
             FilledButton.icon(
               onPressed: _busy ? null : _copyCode,
               style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 52),
+                minimumSize: Size(double.infinity, 52),
               ),
-              icon: const Icon(Icons.copy),
-              label: const Text('Copy Code'),
+              icon: Icon(Icons.copy),
+              label: Text(_l10n.inviteUi023),
             ),
 
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
 
             OutlinedButton.icon(
               onPressed: _busy ? null : _revoke,
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.red,
-                minimumSize: const Size(double.infinity, 52),
+                minimumSize: Size(double.infinity, 52),
               ),
-              icon: const Icon(Icons.cancel_outlined),
-              label: const Text('Revoke Invitation'),
+              icon: Icon(Icons.cancel_outlined),
+              label: Text(_l10n.inviteUi024),
             ),
 
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
 
             TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
-              child: const Text('Done'),
+              child: Text(_l10n.inviteUi025),
             ),
           ],
         ),

@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import 'archived_seniors_screen.dart';
@@ -15,6 +17,7 @@ class SeniorsListScreen extends StatefulWidget {
 }
 
 class _SeniorsListScreenState extends State<SeniorsListScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final FirestoreService _service = FirestoreService();
   final TextEditingController _searchController = TextEditingController();
 
@@ -47,11 +50,11 @@ class _SeniorsListScreenState extends State<SeniorsListScreen> {
       backgroundColor: const Color(0xFFF6F8F5),
 
       appBar: AppBar(
-        title: const Text('My Seniors'),
+        title: Text(_l10n.mgmt000),
         backgroundColor: const Color(0xFFF6F8F5),
         actions: [
           IconButton(
-            tooltip: 'Archived Seniors',
+            tooltip: _l10n.mgmt001,
             icon: const Icon(Icons.archive_outlined),
             onPressed: () {
               Navigator.push(
@@ -68,7 +71,7 @@ class _SeniorsListScreenState extends State<SeniorsListScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAddSenior,
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add Senior'),
+        label: Text(_l10n.mgmt002),
       ),
       body: Column(
         children: [
@@ -82,7 +85,7 @@ class _SeniorsListScreenState extends State<SeniorsListScreen> {
                 });
               },
               decoration: InputDecoration(
-                hintText: 'Search senior profiles',
+                hintText: _l10n.mgmt003,
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -99,7 +102,7 @@ class _SeniorsListScreenState extends State<SeniorsListScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        'Unable to load senior profiles:\n${snapshot.error}',
+                        _l10n.mgmtMessage01(snapshot.error.toString()),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -129,9 +132,7 @@ class _SeniorsListScreenState extends State<SeniorsListScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          _searchQuery.isEmpty
-                              ? 'No senior profiles yet'
-                              : 'No matching seniors found',
+                          _searchQuery.isEmpty ? _l10n.mgmt004 : _l10n.mgmt005,
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
@@ -139,9 +140,7 @@ class _SeniorsListScreenState extends State<SeniorsListScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _searchQuery.isEmpty
-                              ? 'Tap Add Senior to create your first profile.'
-                              : 'Try searching with another name.',
+                          _searchQuery.isEmpty ? _l10n.mgmt006 : _l10n.mgmt007,
                         ),
                       ],
                     ),
@@ -169,8 +168,10 @@ class _SeniorsListScreenState extends State<SeniorsListScreen> {
                         ),
                         subtitle: Text(
                           senior.birthYear == null
-                              ? 'Senior profile'
-                              : 'Born in ${senior.birthYear}',
+                              ? _l10n.mgmt008
+                              : _l10n.mgmtMessage00(
+                                  senior.birthYear.toString(),
+                                ),
                         ),
                         trailing: const Icon(Icons.chevron_right),
 

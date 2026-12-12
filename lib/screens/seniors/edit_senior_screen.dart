@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/senior.dart';
@@ -13,6 +15,7 @@ class EditSeniorScreen extends StatefulWidget {
 }
 
 class _EditSeniorScreenState extends State<EditSeniorScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final _formKey = GlobalKey<FormState>();
   final _service = FirestoreService();
 
@@ -67,17 +70,16 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Senior profile updated successfully!')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt026)));
 
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to update profile: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.mgmtMessage19(e.toString()))),
+      );
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -92,7 +94,7 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: const Text('Edit Senior Profile'),
+        title: Text(_l10n.mgmt027),
         backgroundColor: backgroundColor,
       ),
       body: SafeArea(
@@ -104,26 +106,29 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  const Text(
-                    'Update Senior Information',
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+                  Text(
+                    _l10n.mgmt028,
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Make changes to the senior profile below.'),
+                  Text(_l10n.mgmt029),
                   const SizedBox(height: 24),
 
                   TextFormField(
                     controller: _nameController,
                     textCapitalization: TextCapitalization.words,
                     maxLength: 100,
-                    decoration: const InputDecoration(
-                      labelText: 'Full Name *',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt013,
+                      prefixIcon: const Icon(Icons.person_outline),
+                      border: const OutlineInputBorder(),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter the senior name';
+                        return _l10n.mgmt015;
                       }
                       return null;
                     },
@@ -133,10 +138,10 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
                   TextFormField(
                     controller: _birthYearController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Birth Year (Optional)',
-                      prefixIcon: Icon(Icons.calendar_today_outlined),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt016,
+                      prefixIcon: const Icon(Icons.calendar_today_outlined),
+                      border: const OutlineInputBorder(),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
@@ -147,7 +152,7 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
                       final currentYear = DateTime.now().year;
 
                       if (year == null || year < 1900 || year > currentYear) {
-                        return 'Enter a valid birth year';
+                        return _l10n.mgmt018;
                       }
 
                       return null;
@@ -158,10 +163,10 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
                   TextFormField(
                     controller: _notesController,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes (Optional)',
-                      prefixIcon: Icon(Icons.notes_outlined),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt019,
+                      prefixIcon: const Icon(Icons.notes_outlined),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -169,10 +174,10 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
                   TextFormField(
                     controller: _contactController,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Emergency Contact (Optional)',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: _l10n.mgmt021,
+                      prefixIcon: const Icon(Icons.phone_outlined),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -182,7 +187,7 @@ class _EditSeniorScreenState extends State<EditSeniorScreen> {
                     child: FilledButton.icon(
                       onPressed: _isSaving ? null : _saveChanges,
                       icon: const Icon(Icons.save_outlined),
-                      label: Text(_isSaving ? 'Saving...' : 'Save Changes'),
+                      label: Text(_isSaving ? _l10n.mgmt023 : _l10n.mgmt030),
                     ),
                   ),
                 ],

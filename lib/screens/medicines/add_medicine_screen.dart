@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/medicine.dart';
@@ -14,6 +16,50 @@ class AddMedicineScreen extends StatefulWidget {
 }
 
 class _AddMedicineScreenState extends State<AddMedicineScreen> {
+  String _managementLabel(String value) {
+    switch (value) {
+      case "Active":
+        return _l10n.mgmt093;
+      case "All":
+        return _l10n.mgmt103;
+      case "Capsule":
+        return _l10n.mgmt113;
+      case "Cream":
+        return _l10n.mgmt118;
+      case "Drops":
+        return _l10n.mgmt115;
+      case "Fri":
+        return _l10n.mgmt124;
+      case "Inhaler":
+        return _l10n.mgmt116;
+      case "Injection":
+        return _l10n.mgmt117;
+      case "Mon":
+        return _l10n.mgmt120;
+      case "Other":
+        return _l10n.mgmt119;
+      case "Paused":
+        return _l10n.mgmt092;
+      case "Sat":
+        return _l10n.mgmt125;
+      case "Sun":
+        return _l10n.mgmt126;
+      case "Syrup":
+        return _l10n.mgmt114;
+      case "Tablet":
+        return _l10n.mgmt112;
+      case "Thu":
+        return _l10n.mgmt123;
+      case "Tue":
+        return _l10n.mgmt121;
+      case "Wed":
+        return _l10n.mgmt122;
+      default:
+        return value;
+    }
+  }
+
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final _formKey = GlobalKey<FormState>();
   final _service = FirestoreService();
 
@@ -126,16 +172,14 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     final newTime = _formatTime24(picked);
 
     if (_selectedTimes.any((time) => _formatTime24(time) == newTime)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This reminder time already exists.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt065)));
       return;
     }
 
     if (_selectedTimes.length >= 12) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Maximum of 12 reminder times.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt066)));
       return;
     }
 
@@ -191,16 +235,14 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedDays.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select at least one reminder day.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt067)));
       return;
     }
 
     if (_selectedTimes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one reminder time.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.mgmt068)));
       return;
     }
 
@@ -244,8 +286,9 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Failed to save medicine: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.mgmtMessage22(e.toString()))),
+      );
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -258,7 +301,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     return Scaffold(
       backgroundColor: _backgroundColor,
       appBar: AppBar(
-        title: Text(widget.medicine == null ? 'Add Medicine' : 'Edit Medicine'),
+        title: Text(widget.medicine == null ? _l10n.mgmt054 : _l10n.mgmt069),
         backgroundColor: _backgroundColor,
       ),
       body: Form(
@@ -266,9 +309,9 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Medicine Information',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            Text(
+              _l10n.mgmt070,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
 
@@ -276,15 +319,15 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
               controller: _nameController,
               maxLength: 100,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Medicine Name *',
-                hintText: 'Enter medicine name',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.medication_outlined),
+              decoration: InputDecoration(
+                labelText: _l10n.mgmt071,
+                hintText: _l10n.mgmt072,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.medication_outlined),
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Medicine name is required.';
+                  return _l10n.mgmt073;
                 }
                 return null;
               },
@@ -294,13 +337,16 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
 
             DropdownButtonFormField<String>(
               initialValue: _selectedForm,
-              decoration: const InputDecoration(
-                labelText: 'Medicine Form',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.category_outlined),
+              decoration: InputDecoration(
+                labelText: _l10n.mgmt074,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.category_outlined),
               ),
               items: _medicineForms.map((form) {
-                return DropdownMenuItem(value: form, child: Text(form));
+                return DropdownMenuItem(
+                  value: form,
+                  child: Text(_managementLabel(form)),
+                );
               }).toList(),
               onChanged: _saving
                   ? null
@@ -316,11 +362,11 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
             TextFormField(
               controller: _doseController,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Dosage Instructions',
-                hintText: 'e.g. 1 tablet after meals',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.description_outlined),
+              decoration: InputDecoration(
+                labelText: _l10n.mgmt075,
+                hintText: _l10n.mgmt076,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.description_outlined),
               ),
             ),
 
@@ -329,27 +375,24 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
             TextFormField(
               controller: _notesController,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Additional Notes',
-                hintText: 'Enter any additional instructions',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.notes_outlined),
+              decoration: InputDecoration(
+                labelText: _l10n.mgmt077,
+                hintText: _l10n.mgmt078,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.notes_outlined),
               ),
             ),
 
             const SizedBox(height: 28),
 
-            const Text(
-              'Reminder Schedule',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            Text(
+              _l10n.mgmt079,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
 
-            const Text(
-              'Select the days when the medicine '
-              'should be taken.',
-            ),
+            Text(_l10n.mgmt080),
 
             const SizedBox(height: 12),
 
@@ -360,7 +403,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                 final day = index + 1;
 
                 return FilterChip(
-                  label: Text(_weekdayLabels[index]),
+                  label: Text(_managementLabel(_weekdayLabels[index])),
                   selected: _selectedDays.contains(day),
                   selectedColor: _primaryColor.withValues(alpha: 0.15),
                   onSelected: _saving
@@ -382,16 +425,19 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
 
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Reminder Times',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                    _l10n.mgmt081,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 TextButton.icon(
                   onPressed: _saving ? null : _addReminderTime,
                   icon: const Icon(Icons.add_alarm),
-                  label: const Text('Add Time'),
+                  label: Text(_l10n.mgmt082),
                 ),
               ],
             ),
@@ -404,7 +450,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                   leading: const Icon(Icons.access_time, color: _primaryColor),
                   title: Text(time.format(context)),
                   trailing: IconButton(
-                    tooltip: 'Remove time',
+                    tooltip: _l10n.mgmt083,
                     icon: const Icon(Icons.close),
                     onPressed: _saving
                         ? null
@@ -420,9 +466,9 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
 
             const SizedBox(height: 24),
 
-            const Text(
-              'Schedule Duration (Optional)',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            Text(
+              _l10n.mgmt084,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
 
             const SizedBox(height: 12),
@@ -432,8 +478,8 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
               icon: const Icon(Icons.calendar_today),
               label: Text(
                 _startDate == null
-                    ? 'Choose Start Date'
-                    : 'Start: ${_formatDate(_startDate!)}',
+                    ? _l10n.mgmt085
+                    : _l10n.mgmtMessage06(_formatDate(_startDate!)),
               ),
             ),
 
@@ -444,7 +490,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                     : () {
                         setState(() => _startDate = null);
                       },
-                child: const Text('Clear Start Date'),
+                child: Text(_l10n.mgmt086),
               ),
 
             const SizedBox(height: 8),
@@ -454,8 +500,8 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
               icon: const Icon(Icons.event),
               label: Text(
                 _endDate == null
-                    ? 'Choose End Date'
-                    : 'End: ${_formatDate(_endDate!)}',
+                    ? _l10n.mgmt087
+                    : _l10n.mgmtMessage07(_formatDate(_endDate!)),
               ),
             ),
 
@@ -466,7 +512,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                     : () {
                         setState(() => _endDate = null);
                       },
-                child: const Text('Clear End Date'),
+                child: Text(_l10n.mgmt088),
               ),
 
             const SizedBox(height: 28),
@@ -485,10 +531,10 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                   : const Icon(Icons.save_outlined),
               label: Text(
                 _saving
-                    ? 'Saving...'
+                    ? _l10n.mgmt023
                     : widget.medicine == null
-                    ? 'Save Medicine'
-                    : 'Update Medicine',
+                    ? _l10n.mgmt089
+                    : _l10n.mgmt090,
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: _primaryColor,

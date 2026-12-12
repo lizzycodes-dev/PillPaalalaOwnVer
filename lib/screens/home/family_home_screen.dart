@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -35,6 +37,7 @@ class FamilyHomeScreen extends StatelessWidget {
   }
 
   Future<void> _joinUsingCode(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final joined = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -45,14 +48,14 @@ class FamilyHomeScreen extends StatelessWidget {
     if (!context.mounted) return;
 
     if (joined == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile connected successfully.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.profileConnected)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.watch<MembershipProvider>();
 
     return Scaffold(
@@ -64,7 +67,7 @@ class FamilyHomeScreen extends StatelessWidget {
           IconButton(
             onPressed: onLogout,
             icon: const Icon(Icons.logout),
-            tooltip: 'Log out',
+            tooltip: l10n.logout,
           ),
         ],
       ),
@@ -73,20 +76,24 @@ class FamilyHomeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Welcome, $displayName!',
+              l10n.welcome(displayName),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
 
-            const Row(
+            Row(
               children: [
-                Icon(Icons.people_outline, color: _primaryColor, size: 20),
-                SizedBox(width: 8),
+                const Icon(
+                  Icons.people_outline,
+                  color: _primaryColor,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
                 Text(
-                  'Family Account',
-                  style: TextStyle(
+                  l10n.familyAccount,
+                  style: const TextStyle(
                     color: _primaryColor,
                     fontWeight: FontWeight.w600,
                   ),
@@ -96,24 +103,21 @@ class FamilyHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            const Text(
-              'Stay connected and monitor your loved '
-              'ones\' medication status wherever you are.',
-            ),
+            Text(l10n.familyIntroduction),
 
             const SizedBox(height: 24),
 
             if (provider.isLoading)
               const Center(child: CircularProgressIndicator())
             else if (provider.error != null)
-              _buildErrorState(provider)
+              _buildErrorState(context, provider)
             else ...[
               _buildSummaryCard(context, provider.familyMemberships.length),
 
               const SizedBox(height: 24),
 
               Text(
-                'My Loved Ones',
+                l10n.myLovedOnes,
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
@@ -121,7 +125,7 @@ class FamilyHomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
 
               if (provider.familyMemberships.isEmpty)
-                _buildEmptyState()
+                _buildEmptyState(context)
               else
                 ...provider.familyMemberships.map(
                   (membership) => _buildMembershipTile(context, membership),
@@ -134,13 +138,13 @@ class FamilyHomeScreen extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => _joinUsingCode(context),
                   icon: const Icon(Icons.vpn_key_outlined),
-                  label: const Text('Join Using Invitation Code'),
+                  label: Text(l10n.joinUsingCode),
                 ),
               ),
 
               const SizedBox(height: 24),
 
-              _buildAccessInformation(),
+              _buildAccessInformation(context),
             ],
           ],
         ),
@@ -149,6 +153,7 @@ class FamilyHomeScreen extends StatelessWidget {
   }
 
   Widget _buildSummaryCard(BuildContext context, int count) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       elevation: 0,
       color: _lightBlue,
@@ -169,9 +174,9 @@ class FamilyHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 4),
 
-            const Text(
-              'Linked Senior Profiles',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            Text(
+              l10n.linkedSeniorProfiles,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -180,6 +185,7 @@ class FamilyHomeScreen extends StatelessWidget {
   }
 
   Widget _buildMembershipTile(BuildContext context, Membership membership) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -191,45 +197,42 @@ class FamilyHomeScreen extends StatelessWidget {
           membership.seniorName,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: const Text('View medication status'),
+        subtitle: Text(l10n.viewMedicationStatus),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _openFamilyDashboard(context, membership),
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return const Card(
+  Widget _buildEmptyState(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
       elevation: 0,
       child: Padding(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(Icons.link_off, size: 48, color: _primaryColor),
+            const Icon(Icons.link_off, size: 48, color: _primaryColor),
 
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
 
             Text(
-              'No Linked Profiles Yet',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              l10n.noLinkedProfiles,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
 
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
 
-            Text(
-              'Ask your loved one\'s caregiver for an '
-              'invitation code to start monitoring '
-              'their medication status.',
-              textAlign: TextAlign.center,
-            ),
+            Text(l10n.askFamilyInvitation, textAlign: TextAlign.center),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildErrorState(MembershipProvider provider) {
+  Widget _buildErrorState(BuildContext context, MembershipProvider provider) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -239,16 +242,13 @@ class FamilyHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            const Text(
-              'Unable to load linked profiles.',
-              textAlign: TextAlign.center,
-            ),
+            Text(l10n.unableLoadLinkedProfiles, textAlign: TextAlign.center),
 
             const SizedBox(height: 12),
 
             OutlinedButton(
               onPressed: provider.startListening,
-              child: const Text('Retry'),
+              child: Text(l10n.retry),
             ),
           ],
         ),
@@ -256,7 +256,8 @@ class FamilyHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAccessInformation() {
+  Widget _buildAccessInformation(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       elevation: 0,
       color: const Color(0xFFE7EFFB),
@@ -273,9 +274,9 @@ class FamilyHomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Read-Only Access',
-                    style: TextStyle(
+                  Text(
+                    l10n.readOnlyAccess,
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: _primaryColor,
                     ),
@@ -284,10 +285,7 @@ class FamilyHomeScreen extends StatelessWidget {
                   const SizedBox(height: 4),
 
                   Text(
-                    'You can monitor medicines, daily '
-                    'medication status, and medication '
-                    'history. Only the caregiver can '
-                    'manage medication schedules.',
+                    l10n.familyAccessDescription,
                     style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
                   ),
                 ],

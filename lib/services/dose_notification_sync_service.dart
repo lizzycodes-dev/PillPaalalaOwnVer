@@ -36,11 +36,42 @@ class DoseNotificationSyncService {
         '${dose.scheduledAt.toUtc().millisecondsSinceEpoch}';
   }
 
+  // Snoozes use the original ID and retain the original dose identity.
+  Future<void> snooze(String seniorId, Dose dose) {
+    final operation = _syncQueue.then((_) async {
+      final id = _notificationId(seniorId, dose.id);
+      final base = _payload(seniorId, dose);
+      final pending = await _notifications.getPendingNotifications();
+      if (pending.any(
+        (n) =>
+            n.id == id &&
+            n.payload != base &&
+            !(n.payload?.startsWith('$base:snooze:') ?? false),
+      )) {
+        throw StateError('Notification ID conflict');
+      }
+      final until = DateTime.now().add(const Duration(minutes: 10));
+      await _notifications.scheduleMedicationReminder(
+        notificationId: id,
+        medicineName: dose.medicineName,
+        scheduledAt: until,
+        doseNote: dose.doseNote,
+        payload: '$base:snooze:${until.millisecondsSinceEpoch}',
+      );
+    });
+    _syncQueue = operation.then<void>(
+      (_) {},
+      onError: (Object e, StackTrace st) {},
+    );
+    return operation;
+  }
+
   // Perform one synchronization operation.
   Future<void> _performSync({
     required String seniorId,
     required List<Dose> doses,
     required bool remindersEnabled,
+    String? language,
   }) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return;
@@ -48,6 +79,7 @@ class DoseNotificationSyncService {
 
     await _notifications.initialize();
 
+    final selectedLanguage = language ?? await _notifications.currentLanguage();
     final pending = await _notifications.getPendingNotifications();
 
     final occupiedIds = <int, String>{};
@@ -84,9 +116,34 @@ class DoseNotificationSyncService {
       expected[_payload(seniorId, dose)] = dose;
     }
 
+    // Preserve a pending snooze only while its original dose is still pending.
+    final snoozed = <String>{};
+    for (final entry in existing.entries) {
+      final parts = entry.key.split(':snooze:');
+      if (parts.length != 2 || !remindersEnabled) continue;
+      final until = int.tryParse(parts.last);
+      if (until == null || until <= now.millisecondsSinceEpoch) continue;
+      for (final dose in doses) {
+        if (dose.isPending && _payload(seniorId, dose) == parts.first) {
+          expected[entry.key] = dose;
+          snoozed.add(parts.first);
+          break;
+        }
+      }
+    }
     // Cancel outdated notifications.
     for (final entry in existing.entries) {
       if (!expected.containsKey(entry.key)) {
+        // Do not cancel a still-pending dose just as Android delivers it.
+        final base = entry.key.split(':snooze:').first;
+        final due = int.tryParse(entry.key.split(':').last);
+        if (remindersEnabled &&
+            due != null &&
+            now.millisecondsSinceEpoch >= due &&
+            now.millisecondsSinceEpoch - due < 120000 &&
+            doses.any((d) => d.isPending && _payload(seniorId, d) == base)) {
+          continue;
+        }
         await _notifications.cancelNotification(entry.value);
 
         occupiedIds.remove(entry.value);
@@ -95,7 +152,22 @@ class DoseNotificationSyncService {
 
     // Schedule missing notifications.
     for (final entry in expected.entries) {
-      if (existing.containsKey(entry.key)) {
+      if (snoozed.contains(entry.key) || entry.key.contains(':snooze:')) {
+        continue;
+      }
+      final existingId = existing[entry.key];
+      if (existingId != null &&
+          _notifications.upgradedIds.contains(existingId) &&
+          pending.any(
+            (notification) =>
+                notification.id == existingId &&
+                notification.body ==
+                    _notifications.medicationBody(
+                      selectedLanguage,
+                      entry.value.medicineName,
+                      entry.value.doseNote,
+                    ),
+          )) {
         continue;
       }
 
@@ -126,10 +198,12 @@ class DoseNotificationSyncService {
         scheduledAt: dose.scheduledAt,
         doseNote: dose.doseNote,
         payload: entry.key,
+        language: selectedLanguage,
       );
       occupiedIds[notificationId] = entry.key;
     }
 
+    await _notifications.restoreForegroundTimers();
     final pendingAfterSync = await _notifications.getPendingNotifications();
 
     debugPrint('========== NOTIFICATION DEBUG ==========');
@@ -156,12 +230,14 @@ class DoseNotificationSyncService {
     required String seniorId,
     required List<Dose> doses,
     required bool remindersEnabled,
+    String? language,
   }) {
     final operation = _syncQueue.then((_) {
       return _performSync(
         seniorId: seniorId,
         doses: doses,
         remindersEnabled: remindersEnabled,
+        language: language,
       );
     });
 

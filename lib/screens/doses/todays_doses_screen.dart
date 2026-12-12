@@ -1,3 +1,8 @@
+import 'package:flutter/foundation.dart';
+
+import '../../services/dose_notification_sync_service.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../models/dose.dart';
@@ -8,6 +13,7 @@ class TodaysDosesScreen extends StatefulWidget {
   final String seniorName;
   final bool readOnly;
   final bool seniorMode;
+  final String? alarmDoseId;
 
   const TodaysDosesScreen({
     super.key,
@@ -15,6 +21,7 @@ class TodaysDosesScreen extends StatefulWidget {
     required this.seniorName,
     this.readOnly = false,
     this.seniorMode = false,
+    this.alarmDoseId,
   });
 
   @override
@@ -22,6 +29,7 @@ class TodaysDosesScreen extends StatefulWidget {
 }
 
 class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final FirestoreService _firestoreService = FirestoreService();
 
   final Set<String> _updatingDoseIds = <String>{};
@@ -65,29 +73,29 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
   String _todayLabel() {
     final today = _manilaTime(DateTime.now());
 
-    const weekdays = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
+    final weekdays = [
+      _l10n.doseUi043,
+      _l10n.doseUi044,
+      _l10n.doseUi045,
+      _l10n.doseUi046,
+      _l10n.doseUi047,
+      _l10n.doseUi048,
+      _l10n.doseUi049,
     ];
 
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+    final months = [
+      _l10n.doseUi050,
+      _l10n.doseUi051,
+      _l10n.doseUi052,
+      _l10n.doseUi053,
+      _l10n.doseUi054,
+      _l10n.doseUi055,
+      _l10n.doseUi056,
+      _l10n.doseUi057,
+      _l10n.doseUi058,
+      _l10n.doseUi059,
+      _l10n.doseUi060,
+      _l10n.doseUi061,
     ];
 
     return '${weekdays[today.weekday - 1]}, '
@@ -124,13 +132,13 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
   String _statusLabel(String status) {
     switch (status) {
       case 'taken':
-        return 'Taken';
+        return _l10n.doseUi000;
       case 'skipped':
-        return 'Skipped';
+        return _l10n.doseUi001;
       case 'missed':
-        return 'Missed';
+        return _l10n.doseUi002;
       default:
-        return 'Pending';
+        return _l10n.doseUi003;
     }
   }
 
@@ -179,23 +187,20 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Confirm Medicine Taken'),
-          content: Text(
-            'Are you confirming that '
-            '${dose.medicineName} was taken?',
-          ),
+          title: Text(_l10n.doseUi005),
+          content: Text(_l10n.doseMsg00(dose.medicineName)),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-              child: const Text('Cancel'),
+              child: Text(_l10n.doseUi006),
             ),
             FilledButton(
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text('Confirm Taken'),
+              child: Text(_l10n.doseUi007),
             ),
           ],
         );
@@ -222,14 +227,16 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${dose.medicineName} marked as Taken.')),
+        SnackBar(content: Text(_l10n.doseMsg01(dose.medicineName))),
       );
+      if (widget.alarmDoseId != null && mounted) {
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to mark dose as Taken: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.doseMsg15(e.toString()))));
     } finally {
       if (mounted) {
         setState(() {
@@ -276,14 +283,16 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${dose.medicineName} marked as Skipped.')),
+        SnackBar(content: Text(_l10n.doseMsg02(dose.medicineName))),
       );
+      if (widget.alarmDoseId != null && mounted) {
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to mark dose as Skipped: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.doseMsg16(e.toString()))));
     } finally {
       if (mounted) {
         setState(() {
@@ -291,6 +300,102 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
         });
       }
     }
+  }
+
+  Future<void> _snooze(Dose dose) async {
+    if (widget.readOnly ||
+        !widget.seniorMode ||
+        !dose.isPending ||
+        _updatingDoseIds.contains(dose.id)) {
+      return;
+    }
+    setState(() => _updatingDoseIds.add(dose.id));
+    final lang = Localizations.localeOf(context).languageCode;
+    try {
+      final settings = await _firestoreService
+          .watchReminderSettings(widget.seniorId)
+          .first;
+      if (!settings.enabled) throw StateError('Reminders disabled');
+      final doses = await _firestoreService.watchDoses(widget.seniorId).first;
+      final current = doses.where(
+        (d) =>
+            d.id == dose.id && d.isPending && d.scheduledAt == dose.scheduledAt,
+      );
+      if (current.isEmpty) throw StateError('Dose unavailable');
+      await DoseNotificationSyncService.instance.snooze(
+        widget.seniorId,
+        current.first,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(switch (lang) {
+            'fil' => 'Ipapaalala muli pagkalipas ng 10 minuto.',
+            'ceb' => 'Pahinumdoman ka pag-usab human sa 10 minutos.',
+            _ => 'Reminder scheduled again in 10 minutes.',
+          }),
+        ),
+      );
+      if (widget.alarmDoseId != null && mounted) {
+        Navigator.of(context).pop();
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(switch (lang) {
+            'fil' => 'Hindi maipagpaliban ang paalala.',
+            'ceb' => 'Dili ma-postpone ang pahinumdom.',
+            _ => 'Unable to snooze reminder.',
+          }),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _updatingDoseIds.remove(dose.id));
+    }
+  }
+
+  Widget _alarmView(List<Dose> doses) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final matches = doses.where((d) => d.id == widget.alarmDoseId);
+    final dose = matches.isEmpty ? null : matches.first;
+    final heading = switch (lang) {
+      'fil' => 'Oras na para sa iyong gamot!',
+      'ceb' => 'Oras na sa imong tambal!',
+      _ => 'Time to take your medicine!',
+    };
+    final unavailable = switch (lang) {
+      'fil' => 'Wala nang nakabinbing dosis na ito.',
+      'ceb' => 'Wala nay pending nga dosis niini.',
+      _ => 'This dose is no longer pending.',
+    };
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const Icon(Icons.alarm, size: 84, color: Color(0xFF0F766E)),
+        const SizedBox(height: 20),
+        Text(
+          heading,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 24),
+        if (dose != null && dose.isPending)
+          _doseCard(dose)
+        else
+          Text(
+            unavailable,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20),
+          ),
+        const SizedBox(height: 16),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+          child: Text(_l10n.close),
+        ),
+      ],
+    );
   }
 
   Widget _doseCard(Dose dose) {
@@ -359,7 +464,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                     color: color,
                   ),
                   label: Text(
-                    overdue ? 'Overdue' : _statusLabel(displayStatus),
+                    overdue ? _l10n.doseUi004 : _statusLabel(displayStatus),
                   ),
                   backgroundColor: color.withValues(alpha: 0.10),
                   side: BorderSide.none,
@@ -394,7 +499,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                       size: widget.seniorMode ? 28 : 24,
                     ),
                     label: Text(
-                      widget.seniorMode ? 'I Took It' : 'Taken',
+                      widget.seniorMode ? _l10n.doseUi008 : _l10n.doseUi000,
                       style: TextStyle(
                         fontSize: widget.seniorMode ? 24 : 14,
                         fontWeight: FontWeight.w600,
@@ -410,7 +515,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                     onPressed: isUpdating ? null : () => _markSkipped(dose),
                     icon: const Icon(Icons.remove_circle_outline),
                     label: Text(
-                      widget.seniorMode ? 'Skip This Dose' : 'Skip',
+                      widget.seniorMode ? _l10n.doseUi009 : _l10n.doseUi010,
                       style: TextStyle(fontSize: widget.seniorMode ? 18 : 14),
                     ),
                     style: OutlinedButton.styleFrom(
@@ -425,6 +530,25 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                       children: [
                         takenButton,
                         const SizedBox(height: 8),
+                        if (widget.seniorMode &&
+                            !kIsWeb &&
+                            defaultTargetPlatform == TargetPlatform.android &&
+                            (widget.alarmDoseId != null || dose.isOverdue)) ...[
+                          OutlinedButton.icon(
+                            onPressed: isUpdating ? null : () => _snooze(dose),
+                            icon: const Icon(Icons.snooze),
+                            label: Text(switch (Localizations.localeOf(context)
+                                .languageCode) {
+                              'fil' => 'Ipagpaliban ng 10 minuto',
+                              'ceb' => 'I-postpone og 10 minutos',
+                              _ => 'Snooze 10 Minutes',
+                            }),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 56),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                         skipButton,
                       ],
                     );
@@ -451,8 +575,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
             if (dose.status == 'taken' && dose.takenAt != null) ...[
               const SizedBox(height: 12),
               Text(
-                'Recorded taken at '
-                '${_formatTime(dose.takenAt!)}',
+                _l10n.doseMsg03(_formatTime(dose.takenAt!)),
                 style: const TextStyle(color: Colors.green, fontSize: 12),
               ),
             ],
@@ -463,7 +586,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                 dose.skipReason!.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                'Reason: ${dose.skipReason}',
+                _l10n.doseMsg04(dose.skipReason!),
                 style: const TextStyle(color: Colors.black54, fontSize: 12),
               ),
             ],
@@ -478,7 +601,9 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8F5),
       appBar: AppBar(
-        title: const Text("Today's Doses"),
+        title: Text(
+          widget.alarmDoseId == null ? _l10n.doseUi011 : 'PillPaalala',
+        ),
         backgroundColor: const Color(0xFFF6F8F5),
       ),
       body: StreamBuilder<List<Dose>>(
@@ -489,8 +614,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Unable to load doses: '
-                  '${snapshot.error}',
+                  _l10n.doseMsg12(snapshot.error.toString()),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -499,6 +623,10 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
 
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
+
+          if (widget.alarmDoseId != null) {
+            return _alarmView(snapshot.data!);
           }
 
           final todayDoses =
@@ -521,7 +649,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                "${widget.seniorName}'s Schedule",
+                _l10n.doseMsg05(widget.seniorName),
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -530,18 +658,18 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
 
               if (widget.readOnly) ...[
                 const SizedBox(height: 8),
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.shield_outlined,
                       size: 18,
                       color: Color(0xFF0F766E),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Read-only access',
-                        style: TextStyle(color: Color(0xFF0F766E)),
+                        _l10n.doseUi012,
+                        style: const TextStyle(color: Color(0xFF0F766E)),
                       ),
                     ),
                   ],
@@ -559,21 +687,21 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
               Row(
                 children: [
                   _summaryCard(
-                    label: 'Scheduled',
+                    label: _l10n.doseUi013,
                     count: todayDoses.length,
                     icon: Icons.calendar_today_outlined,
                     color: const Color(0xFF0F766E),
                   ),
                   const SizedBox(width: 10),
                   _summaryCard(
-                    label: 'Taken',
+                    label: _l10n.doseUi000,
                     count: takenCount,
                     icon: Icons.check_circle_outline,
                     color: Colors.green,
                   ),
                   const SizedBox(width: 10),
                   _summaryCard(
-                    label: 'Pending',
+                    label: _l10n.doseUi003,
                     count: pendingCount,
                     icon: Icons.schedule,
                     color: Colors.orange,
@@ -598,7 +726,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '$overdueCount pending dose(s) are overdue.',
+                          _l10n.doseMsg06(overdueCount.toString()),
                           style: const TextStyle(
                             color: Colors.deepOrange,
                             fontWeight: FontWeight.w600,
@@ -612,9 +740,12 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
 
               const SizedBox(height: 24),
 
-              const Text(
-                'Scheduled Medicines',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Text(
+                _l10n.doseUi014,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
 
               const SizedBox(height: 12),
@@ -634,15 +765,12 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                         color: Colors.grey,
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'No doses scheduled for today.',
-                        textAlign: TextAlign.center,
-                      ),
+                      Text(_l10n.doseUi015, textAlign: TextAlign.center),
                       const SizedBox(height: 6),
                       Text(
                         widget.readOnly || widget.seniorMode
-                            ? 'Doses will appear here when scheduled by the caregiver.'
-                            : 'Generate doses from the medicine schedule first.',
+                            ? _l10n.doseUi016
+                            : _l10n.doseUi017,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.black54,
@@ -672,6 +800,7 @@ class _SkipDoseDialog extends StatefulWidget {
 }
 
 class _SkipDoseDialogState extends State<_SkipDoseDialog> {
+  AppLocalizations get _l10n => AppLocalizations.of(context);
   final TextEditingController _reasonController = TextEditingController();
 
   @override
@@ -683,25 +812,22 @@ class _SkipDoseDialogState extends State<_SkipDoseDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Skip Medicine Dose'),
+      title: Text(_l10n.doseUi018),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Record ${widget.medicineName} '
-              'as skipped?',
-            ),
+            Text(_l10n.doseMsg07(widget.medicineName)),
             const SizedBox(height: 16),
             TextField(
               controller: _reasonController,
               maxLength: 200,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Reason (optional)',
-                hintText: 'Enter a reason',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: _l10n.doseUi019,
+                hintText: _l10n.doseUi020,
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -712,13 +838,13 @@ class _SkipDoseDialogState extends State<_SkipDoseDialog> {
           onPressed: () {
             Navigator.pop(context);
           },
-          child: const Text('Cancel'),
+          child: Text(_l10n.doseUi006),
         ),
         FilledButton(
           onPressed: () {
             Navigator.pop(context, _reasonController.text.trim());
           },
-          child: const Text('Confirm Skip'),
+          child: Text(_l10n.doseUi021),
         ),
       ],
     );

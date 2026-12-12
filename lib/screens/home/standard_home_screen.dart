@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,12 +26,13 @@ class StandardHomeScreen extends StatelessWidget {
   void _openSeniorsList(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => SeniorsListScreen()),
+      MaterialPageRoute(builder: (_) => const SeniorsListScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.watch<MembershipProvider>();
 
     return Scaffold(
@@ -39,7 +42,7 @@ class StandardHomeScreen extends StatelessWidget {
           IconButton(
             onPressed: onLogout,
             icon: const Icon(Icons.logout),
-            tooltip: 'Log out',
+            tooltip: l10n.logout,
           ),
         ],
       ),
@@ -48,15 +51,12 @@ class StandardHomeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Welcome, $displayName!',
+              l10n.welcome(displayName),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text(
-              "Manage and monitor your loved ones' "
-              'medications.',
-            ),
+            Text(l10n.legacyIntroduction),
             const SizedBox(height: 24),
 
             if (provider.isLoading)
@@ -69,11 +69,11 @@ class StandardHomeScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.error_outline),
                       const SizedBox(height: 8),
-                      const Text('Unable to load memberships.'),
+                      Text(l10n.unableLoadMemberships),
                       const SizedBox(height: 8),
                       OutlinedButton(
                         onPressed: provider.startListening,
-                        child: const Text('Retry'),
+                        child: Text(l10n.retry),
                       ),
                     ],
                   ),
@@ -84,7 +84,7 @@ class StandardHomeScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _SummaryCard(
-                      title: 'Caregiver profiles',
+                      title: l10n.caregiverProfiles,
                       count: provider.caregiverMemberships.length,
                       icon: Icons.shield_outlined,
                       color: Colors.teal,
@@ -93,7 +93,7 @@ class StandardHomeScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _SummaryCard(
-                      title: 'Family profiles',
+                      title: l10n.familyProfiles,
                       count: provider.familyMemberships.length,
                       icon: Icons.people_outline,
                       color: Colors.blue,
@@ -105,13 +105,13 @@ class StandardHomeScreen extends StatelessWidget {
 
               // Caregiver section
               Text(
-                'My Caregiver Profiles',
+                l10n.myCaregiverProfiles,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
 
               if (provider.caregiverMemberships.isEmpty)
-                const _EmptyState(message: 'No caregiver memberships yet.')
+                _EmptyState(message: l10n.noCaregiverMemberships)
               else
                 ...provider.caregiverMemberships.map(
                   (membership) => _MembershipTile(
@@ -127,20 +127,20 @@ class StandardHomeScreen extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () => _openSeniorsList(context),
                 icon: const Icon(Icons.manage_accounts),
-                label: const Text('Manage My Seniors'),
+                label: Text(l10n.manageMySeniors),
               ),
 
               const SizedBox(height: 24),
 
               // Family section
               Text(
-                'My Family Profiles',
+                l10n.myFamilyProfiles,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
 
               if (provider.familyMemberships.isEmpty)
-                const _EmptyState(message: 'No family memberships yet.')
+                _EmptyState(message: l10n.noFamilyMemberships)
               else
                 ...provider.familyMemberships.map(
                   (membership) => _MembershipTile(
@@ -165,9 +165,9 @@ class StandardHomeScreen extends StatelessWidget {
 
             OutlinedButton.icon(
               onPressed: () =>
-                  _showComingSoon(context, 'Invitation system coming soon.'),
+                  _showComingSoon(context, l10n.invitationComingSoon),
               icon: const Icon(Icons.vpn_key_outlined),
-              label: const Text('Join Using Invitation Code'),
+              label: Text(l10n.joinUsingCode),
             ),
           ],
         ),
@@ -230,6 +230,7 @@ class _MembershipTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: ListTile(
         leading: CircleAvatar(
@@ -238,7 +239,7 @@ class _MembershipTile extends StatelessWidget {
         ),
         title: Text(membership.seniorName),
         subtitle: Text(
-          membership.isCaregiver ? 'Caregiver' : 'Family - Read only',
+          membership.isCaregiver ? l10n.caregiver : l10n.familyReadOnly,
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,

@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../guest_language.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../models/app_user.dart';
@@ -58,8 +62,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     if (!success) {
+      debugPrint(auth.error);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.error ?? 'Registration failed.')),
+        SnackBar(content: Text(AppLocalizations.of(context).authUi08)),
       );
     }
 
@@ -109,7 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       backgroundColor: _backgroundColor,
       appBar: AppBar(
-        title: const Text('Create Account'),
+        title: Text(AppLocalizations.of(context).authUi09),
         backgroundColor: _backgroundColor,
       ),
       body: SafeArea(
@@ -123,6 +128,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    GuestLanguageSelector(enabled: !auth.isLoading),
+                    const SizedBox(height: 16),
                     const Icon(
                       Icons.medication_liquid,
                       size: 65,
@@ -131,10 +138,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 12),
 
-                    const Text(
-                      'Join PillPaalala',
+                    Text(
+                      AppLocalizations.of(context).authUi10,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF12302F),
@@ -143,9 +150,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 8),
 
-                    const Text(
-                      'Manage, monitor, or receive '
-                      'medication reminders.',
+                    Text(
+                      AppLocalizations.of(context).authUi11,
                       textAlign: TextAlign.center,
                     ),
 
@@ -154,14 +160,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     // Full name
                     TextFormField(
                       controller: _nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name',
-                        prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).authUi12,
+                        prefixIcon: const Icon(Icons.person_outline),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'Please enter your name'
+                          ? AppLocalizations.of(context).authUi13
                           : null,
                     ),
 
@@ -171,16 +177,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email Address',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).authUi01,
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (value) {
                         if (value == null ||
                             !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                                 .hasMatch(value.trim())) {
-                          return 'Enter a valid email address';
+                          return AppLocalizations.of(context).authUi14;
                         }
 
                         return null;
@@ -194,7 +200,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Password',
+                        labelText: AppLocalizations.of(context).authUi03,
                         prefixIcon: const Icon(Icons.lock_outline),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
@@ -211,7 +217,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       validator: (value) => value == null || value.length < 6
-                          ? 'Use at least 6 characters'
+                          ? AppLocalizations.of(context).authUi15
                           : null,
                     ),
 
@@ -221,22 +227,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     TextFormField(
                       controller: _confirmController,
                       obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Confirm Password',
-                        prefixIcon: Icon(Icons.lock_reset),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).authUi16,
+                        prefixIcon: const Icon(Icons.lock_reset),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (value) => value != _passwordController.text
-                          ? 'Passwords do not match'
+                          ? AppLocalizations.of(context).authUi17
                           : null,
                     ),
 
                     const SizedBox(height: 24),
 
                     // Account role selection
-                    const Text(
-                      'Account Type',
-                      style: TextStyle(
+                    Text(
+                      AppLocalizations.of(context).authUi18,
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
@@ -244,9 +250,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 8),
 
-                    const Text(
-                      'Choose how you will use PillPaalala.',
-                      style: TextStyle(color: Colors.black54),
+                    Text(
+                      AppLocalizations.of(context).authUi19,
+                      style: const TextStyle(color: Colors.black54),
                     ),
 
                     const SizedBox(height: 12),
@@ -264,28 +270,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         children: [
                           _roleOption(
                             value: AppUser.caregiverType,
-                            title: 'Caregiver',
-                            description:
-                                'Manage senior profiles, '
-                                'medicines, and schedules.',
+                            title: AppLocalizations.of(context).authUi20,
+                            description: AppLocalizations.of(context).authUi23,
                             icon: Icons.shield_outlined,
                           ),
 
                           _roleOption(
                             value: AppUser.familyType,
-                            title: 'Family',
-                            description:
-                                'Monitor your loved one\'s '
-                                'medication status remotely.',
+                            title: AppLocalizations.of(context).authUi21,
+                            description: AppLocalizations.of(context).authUi24,
                             icon: Icons.people_outline,
                           ),
 
                           _roleOption(
                             value: AppUser.seniorType,
-                            title: 'Senior',
-                            description:
-                                'Receive reminders and '
-                                'record your medication intake.',
+                            title: AppLocalizations.of(context).authUi22,
+                            description: AppLocalizations.of(context).authUi25,
                             icon: Icons.person_outline,
                           ),
                         ],
@@ -300,17 +300,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onPressed: auth.isLoading ? null : _register,
                         child: auth.isLoading
                             ? const CircularProgressIndicator()
-                            : const Text('Create Account'),
+                            : Text(AppLocalizations.of(context).authUi09),
                       ),
                     ),
 
                     const SizedBox(height: 16),
 
-                    const Text(
-                      'Reminders only. Always follow '
-                      'the doctor\'s advice.',
+                    Text(
+                      AppLocalizations.of(context).authUi26,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ],
                 ),
