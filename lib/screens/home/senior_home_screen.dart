@@ -1,10 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/membership.dart';
 import '../../providers/membership_provider.dart';
+import '../../services/notification_service.dart';
+import '../../services/senior_notification_manager.dart';
+import '../../widgets/sync_indicator.dart';
 
-class SeniorHomeScreen extends StatelessWidget {
+import '../medicines/medicine_list_screen.dart';
+import '../doses/todays_doses_screen.dart';
+import '../doses/dose_history_screen.dart';
+import '../invitations/join_invitation_screen.dart';
+
+class SeniorHomeScreen extends StatefulWidget {
   final String displayName;
   final VoidCallback onLogout;
 
@@ -14,11 +24,139 @@ class SeniorHomeScreen extends StatelessWidget {
     required this.onLogout,
   });
 
-  void _showComingSoon(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  @override
+  State<SeniorHomeScreen> createState() => _SeniorHomeScreenState();
+}
+
+class _SeniorHomeScreenState extends State<SeniorHomeScreen> {
+  final SeniorNotificationManager _notificationManager =
+      SeniorNotificationManager();
+
+  MembershipProvider? _membershipProvider;
+
+  bool _loggingOut = false;
+  bool _requestingPermission = false;
+
+  Future<void>? _notificationCleanup;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final provider = Provider.of<MembershipProvider>(context);
+
+    if (_membershipProvider != provider) {
+      _membershipProvider?.removeListener(_updateNotifications);
+
+      _membershipProvider = provider;
+
+      provider.addListener(_updateNotifications);
+
+      _updateNotifications();
+    }
   }
 
+  // Synchronize reminders for all linked senior profiles.
+  void _updateNotifications() {
+    final provider = _membershipProvider;
+
+    if (provider == null ||
+        provider.isLoading ||
+        provider.error != null ||
+        _loggingOut) {
+      return;
+    }
+
+    final seniorIds = provider.seniorMemberships
+        .map((membership) => membership.seniorId)
+        .toSet();
+
+    unawaited(_notificationManager.updateProfiles(seniorIds));
+  }
+
+  // Request Android notification permission.
+  Future<void> _enableNotifications() async {
+    if (_requestingPermission || _loggingOut) return;
+
+    setState(() {
+      _requestingPermission = true;
+    });
+
+    try {
+      final granted = await NotificationService.instance.requestPermission();
+
+      if (!mounted || _loggingOut) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            granted
+                ? 'Medication notifications enabled.'
+                : 'Notifications are unavailable or not permitted.',
+          ),
+        ),
+      );
+
+      if (granted) {
+        _updateNotifications();
+      }
+    } catch (error) {
+      debugPrint('Notification permission failed: $error');
+
+      if (!mounted || _loggingOut) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to enable notifications. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _requestingPermission = false;
+        });
+      }
+    }
+  }
+
+  // Prevent duplicate notification cleanup operations.
+  Future<void> _cleanupNotifications() {
+    return _notificationCleanup ??= _notificationManager.dispose();
+  }
+
+  // Clean up reminders before logging out.
+  Future<void> _logout() async {
+    if (_loggingOut) return;
+
+    setState(() {
+      _loggingOut = true;
+    });
+
+    try {
+      await _cleanupNotifications();
+    } catch (error) {
+      debugPrint('Notification cleanup failed: $error');
+    }
+
+    if (!mounted) return;
+
+    widget.onLogout();
+  }
+
+  @override
+  void dispose() {
+    _membershipProvider?.removeListener(_updateNotifications);
+
+    unawaited(
+      _cleanupNotifications().catchError((Object error) {
+        debugPrint('Notification cleanup failed: $error');
+      }),
+    );
+
+    super.dispose();
+  }
+
+  // Main Senior Dashboard.
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<MembershipProvider>();
@@ -27,13 +165,32 @@ class SeniorHomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('PillPaalala'),
         actions: [
+          const SyncIndicator(),
+
+          // Medication notification permission.
           IconButton(
-            onPressed: onLogout,
+            onPressed: _requestingPermission || _loggingOut
+                ? null
+                : _enableNotifications,
+            icon: _requestingPermission
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.notifications_outlined),
+            tooltip: 'Enable medication notifications',
+          ),
+
+          // Logout.
+          IconButton(
+            onPressed: _loggingOut ? null : _logout,
             icon: const Icon(Icons.logout),
             tooltip: 'Log out',
           ),
         ],
       ),
+
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
@@ -49,7 +206,7 @@ class SeniorHomeScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             Text(
-              'Hello, $displayName!',
+              'Hello, ${widget.displayName}!',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
@@ -64,7 +221,9 @@ class SeniorHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 28),
 
-            if (provider.isLoading)
+            if (_loggingOut)
+              const Center(child: CircularProgressIndicator())
+            else if (provider.isLoading)
               const Center(child: CircularProgressIndicator())
             else if (provider.error != null)
               _buildErrorState(provider)
@@ -88,13 +247,17 @@ class SeniorHomeScreen extends StatelessWidget {
         child: Column(
           children: [
             const Icon(Icons.error_outline, size: 48),
+
             const SizedBox(height: 16),
+
             const Text(
               'Unable to load your profile.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 20),
             ),
+
             const SizedBox(height: 16),
+
             FilledButton(
               onPressed: provider.startListening,
               style: FilledButton.styleFrom(
@@ -106,6 +269,24 @@ class SeniorHomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // Connect a senior profile using an invitation code.
+  Future<void> _joinUsingCode(BuildContext context) async {
+    final joined = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const JoinInvitationScreen(expectedRole: 'senior'),
+      ),
+    );
+
+    if (!context.mounted) return;
+
+    if (joined == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your profile is now connected.')),
+      );
+    }
   }
 
   // Displayed when the senior has no linked profile.
@@ -137,8 +318,7 @@ class SeniorHomeScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             FilledButton.icon(
-              onPressed: () =>
-                  _showComingSoon(context, 'Invitation system coming soon.'),
+              onPressed: () => _joinUsingCode(context),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(double.infinity, 64),
               ),
@@ -186,7 +366,9 @@ class SeniorHomeScreen extends StatelessWidget {
                 const Row(
                   children: [
                     Icon(Icons.link, color: Colors.teal),
+
                     SizedBox(width: 8),
+
                     Text(
                       'Linked profile',
                       style: TextStyle(fontSize: 16, color: Colors.teal),
@@ -200,34 +382,65 @@ class SeniorHomeScreen extends StatelessWidget {
 
         const SizedBox(height: 20),
 
-        _SeniorActionButton(
-          label: 'My Medicines',
-          icon: Icons.medication_outlined,
-          color: Colors.teal,
-          onPressed: () =>
-              _showComingSoon(context, 'Senior medicine list coming soon.'),
-        ),
-
-        const SizedBox(height: 12),
-
+        // Primary action: Today's Doses.
         _SeniorActionButton(
           label: "Today's Doses",
           icon: Icons.calendar_today_outlined,
-          color: Colors.blue,
-          onPressed: () =>
-              _showComingSoon(context, 'Senior dose screen coming soon.'),
+          color: const Color(0xFF0F766E),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TodaysDosesScreen(
+                  seniorId: membership.seniorId,
+                  seniorName: membership.seniorName,
+                  readOnly: false,
+                  seniorMode: true,
+                ),
+              ),
+            );
+          },
         ),
 
         const SizedBox(height: 12),
 
+        // View medicines only.
+        _SeniorActionButton(
+          label: 'My Medicines',
+          icon: Icons.medication_outlined,
+          color: const Color(0xFF2563EB),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MedicineListScreen(
+                  seniorId: membership.seniorId,
+                  seniorName: membership.seniorName,
+                  readOnly: true,
+                ),
+              ),
+            );
+          },
+        ),
+
+        const SizedBox(height: 12),
+
+        // View medication history.
         _SeniorActionButton(
           label: 'Medication History',
           icon: Icons.history,
           color: Colors.blueGrey,
-          onPressed: () => _showComingSoon(
-            context,
-            'Senior medication history coming soon.',
-          ),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => DoseHistoryScreen(
+                  seniorId: membership.seniorId,
+                  seniorName: membership.seniorName,
+                ),
+              ),
+            );
+          },
         ),
 
         const SizedBox(height: 24),
@@ -236,6 +449,7 @@ class SeniorHomeScreen extends StatelessWidget {
   }
 }
 
+// Reusable senior-friendly action button.
 class _SeniorActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -264,7 +478,9 @@ class _SeniorActionButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 32),
+
           const SizedBox(height: 8),
+
           Text(
             label,
             textAlign: TextAlign.center,

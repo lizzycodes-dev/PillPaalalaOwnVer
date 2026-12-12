@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/cupertino.dart';
 
+import 'l10n/app_localizations.dart';
 import 'firebase_options.dart';
 
 import 'models/app_user.dart';
 
-import 'providers/auth_provider.dart';
+import 'providers/auth_provider.dart' as app_auth;
 import 'providers/membership_provider.dart';
+import 'providers/sync_provider.dart';
 
 import 'screens/auth/login_screen.dart';
+import 'screens/navigation/main_navigation_screen.dart';
 
 import 'screens/home/caregiver_home_screen.dart';
 import 'screens/home/family_home_screen.dart';
@@ -20,15 +26,53 @@ import 'screens/home/standard_home_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  try {
+    debugPrint('[FIREBASE] Initializing Firebase...');
 
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
-      child: const PillPaalalaApp(),
-    ),
-  );
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
+    if (Firebase.app().options.projectId != 'pillpaalala') {
+      throw StateError('Incorrect Firebase project configuration.');
+    }
+
+    debugPrint('[FIREBASE] PRODUCTION MODE ACTIVE');
+    debugPrint('[FIREBASE] Project: ${Firebase.app().options.projectId}');
+
+    runApp(
+      ChangeNotifierProvider(
+        create: (_) => app_auth.AuthProvider(),
+        child: const PillPaalalaApp(),
+      ),
+    );
+  } catch (error, stackTrace) {
+    debugPrint('[FIREBASE] Initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+
+    runApp(
+      const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'Unable to initialize PillPaalala.\n'
+                'Please check the application logs.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
+
+// ======================================================
+// APPLICATION AND AUTHENTICATION SESSION
+// ======================================================
 
 class PillPaalalaApp extends StatefulWidget {
   const PillPaalalaApp({super.key});
@@ -44,7 +88,7 @@ class _PillPaalalaAppState extends State<PillPaalalaApp> {
   void initState() {
     super.initState();
 
-    _authStream = context.read<AuthProvider>().authStateChanges;
+    _authStream = context.read<app_auth.AuthProvider>().authStateChanges;
   }
 
   @override
@@ -68,7 +112,6 @@ class _PillPaalalaAppState extends State<PillPaalalaApp> {
 
         final user = snapshot.data;
 
-        // Unauthenticated session.
         if (user == null) {
           return const AppShell(
             key: ValueKey('signed-out'),
@@ -76,14 +119,19 @@ class _PillPaalalaAppState extends State<PillPaalalaApp> {
           );
         }
 
-        // Authenticated session.
-        // Each user receives a separate provider
-        // and navigation stack.
-        return ChangeNotifierProvider(
+        return MultiProvider(
           key: ValueKey('session-${user.uid}'),
-          create: (_) => MembershipProvider()..startListening(),
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => MembershipProvider()..startListening(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => SyncProvider()..startListening(user.uid),
+            ),
+          ],
           child: AppShell(
             key: ValueKey('app-${user.uid}'),
+            uid: user.uid,
             home: UserHomeLoader(key: ValueKey(user.uid), uid: user.uid),
           ),
         );
@@ -92,27 +140,110 @@ class _PillPaalalaAppState extends State<PillPaalalaApp> {
   }
 }
 
-// Shared application configuration.
-class AppShell extends StatelessWidget {
-  final Widget home;
+// ======================================================
+// SHARED APPLICATION CONFIGURATION
+// ======================================================
 
-  const AppShell({super.key, required this.home});
+class AppShell extends StatefulWidget {
+  final Widget home;
+  final String? uid;
+
+  const AppShell({super.key, required this.home, this.uid});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  Stream<DocumentSnapshot<Map<String, dynamic>>>? _settingsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeSettingsStream();
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.uid != widget.uid) {
+      _initializeSettingsStream();
+    }
+  }
+
+  void _initializeSettingsStream() {
+    final uid = widget.uid;
+
+    _settingsStream = uid == null
+        ? null
+        : FirebaseFirestore.instance.collection('users').doc(uid).snapshots();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PillPaalala',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E)),
-        useMaterial3: true,
-      ),
-      home: home,
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _settingsStream,
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data();
+
+        final savedLanguage = data?['language'];
+
+        final language = ['en', 'fil', 'ceb'].contains(savedLanguage)
+            ? savedLanguage as String
+            : 'en';
+
+        final savedScale = data?['textScale'];
+
+        final scale = savedScale is num
+            ? savedScale.toDouble().clamp(1.0, 1.5).toDouble()
+            : 1.0;
+
+        return MaterialApp(
+          title: 'PillPaalala',
+          debugShowCheckedModeBanner: false,
+
+          locale: Locale(language),
+
+          localizationsDelegates: const [
+            CebuanoMaterialDelegate(),
+            CebuanoCupertinoDelegate(),
+            ...AppLocalizations.localizationsDelegates,
+          ],
+
+          supportedLocales: AppLocalizations.supportedLocales,
+
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF0F766E),
+            ),
+            useMaterial3: true,
+          ),
+
+          builder: (context, child) {
+            final mediaQuery = MediaQuery.of(context);
+
+            final systemScale = mediaQuery.textScaler.scale(16.0) / 16.0;
+
+            return MediaQuery(
+              data: mediaQuery.copyWith(
+                textScaler: TextScaler.linear(systemScale * scale),
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+
+          home: widget.home,
+        );
+      },
     );
   }
 }
 
-// Loads the authenticated user's Firestore profile.
+// ======================================================
+// USER PROFILE LOADER
+// ======================================================
+
 class UserHomeLoader extends StatefulWidget {
   final String uid;
 
@@ -125,9 +256,17 @@ class UserHomeLoader extends StatefulWidget {
 class _UserHomeLoaderState extends State<UserHomeLoader> {
   late Future<AppUser?> _profileFuture;
 
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profileStream;
+
   @override
   void initState() {
     super.initState();
+
+    _profileStream = FirebaseFirestore.instance
+        .collection('users')
+        .doc(widget.uid)
+        .snapshots();
+
     _loadProfile();
   }
 
@@ -136,14 +275,10 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
   }
 
   Future<AppUser?> _fetchProfile() async {
-    final auth = context.read<AuthProvider>();
+    final auth = context.read<app_auth.AuthProvider>();
 
-    // Registration may create the Firebase Auth
-    // account before its Firestore profile exists.
     for (int attempt = 0; attempt < 5; attempt++) {
-      if (!mounted) {
-        return null;
-      }
+      if (!mounted) return null;
 
       final profile = await auth.getUserProfile(widget.uid);
 
@@ -161,7 +296,7 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
 
   Future<void> _logout() async {
     try {
-      await context.read<AuthProvider>().logout();
+      await context.read<app_auth.AuthProvider>().logout();
     } catch (_) {
       if (!mounted) return;
 
@@ -217,26 +352,49 @@ class _UserHomeLoaderState extends State<UserHomeLoader> {
           );
         }
 
-        return RoleBasedHome(profile: snapshot.data!);
+        final profile = snapshot.data!;
+
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: _profileStream,
+          builder: (context, profileSnapshot) {
+            final data = profileSnapshot.data?.data();
+
+            final savedName = data?['displayName'];
+
+            final displayName =
+                savedName is String && savedName.trim().isNotEmpty
+                ? savedName
+                : profile.displayName;
+
+            return MainNavigationScreen(
+              home: RoleBasedHome(profile: profile, displayName: displayName),
+            );
+          },
+        );
       },
     );
   }
 }
 
-// Selects the correct home screen.
+// ======================================================
+// ROLE-BASED HOME SCREEN
+// ======================================================
+
 class RoleBasedHome extends StatelessWidget {
   final AppUser profile;
+  final String displayName;
 
-  const RoleBasedHome({super.key, required this.profile});
+  const RoleBasedHome({
+    super.key,
+    required this.profile,
+    required this.displayName,
+  });
 
   Future<void> _logout(BuildContext context) async {
-    final authProvider = context.read<AuthProvider>();
+    final authProvider = context.read<app_auth.AuthProvider>();
 
     try {
       await authProvider.logout();
-
-      // The authentication stream automatically
-      // disposes the previous user session.
     } catch (_) {
       if (!context.mounted) return;
 
@@ -249,28 +407,27 @@ class RoleBasedHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     switch (profile.accountType) {
-      case AppUser.caregiverType:
+      case 'caregiver':
         return CaregiverHomeScreen(
-          displayName: profile.displayName,
+          displayName: displayName,
           onLogout: () => _logout(context),
         );
 
-      case AppUser.familyType:
+      case 'family':
         return FamilyHomeScreen(
-          displayName: profile.displayName,
+          displayName: displayName,
           onLogout: () => _logout(context),
         );
 
-      case AppUser.seniorType:
+      case 'senior':
         return SeniorHomeScreen(
-          displayName: profile.displayName,
+          displayName: displayName,
           onLogout: () => _logout(context),
         );
 
-      // Temporary compatibility for existing accounts.
-      case AppUser.legacyStandardType:
+      case 'standard':
         return StandardHomeScreen(
-          displayName: profile.displayName,
+          displayName: displayName,
           onLogout: () => _logout(context),
         );
 
@@ -282,7 +439,7 @@ class RoleBasedHome extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.warning_amber_rounded, size: 48),
+                  const Icon(Icons.error_outline, size: 48),
 
                   const SizedBox(height: 16),
 
@@ -306,12 +463,59 @@ class RoleBasedHome extends StatelessWidget {
   }
 }
 
-// Shared loading screen.
+// ======================================================
+// SHARED LOADING SCREEN
+// ======================================================
+
 class LoadingScreen extends StatelessWidget {
   const LoadingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
+}
+
+class CebuanoMaterialDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const CebuanoMaterialDelegate();
+
+  @override
+  bool isSupported(Locale locale) {
+    return locale.languageCode == 'ceb';
+  }
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) {
+    return GlobalMaterialLocalizations.delegate.load(const Locale('en'));
+  }
+
+  @override
+  bool shouldReload(
+    covariant LocalizationsDelegate<MaterialLocalizations> old,
+  ) {
+    return false;
+  }
+}
+
+class CebuanoCupertinoDelegate
+    extends LocalizationsDelegate<CupertinoLocalizations> {
+  const CebuanoCupertinoDelegate();
+
+  @override
+  bool isSupported(Locale locale) {
+    return locale.languageCode == 'ceb';
+  }
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) {
+    return GlobalCupertinoLocalizations.delegate.load(const Locale('en'));
+  }
+
+  @override
+  bool shouldReload(
+    covariant LocalizationsDelegate<CupertinoLocalizations> old,
+  ) {
+    return false;
   }
 }

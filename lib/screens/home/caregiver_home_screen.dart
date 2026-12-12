@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/membership.dart';
 import '../../providers/membership_provider.dart';
 import '../seniors/seniors_list_screen.dart';
+import '../../widgets/sync_indicator.dart';
 
 class CaregiverHomeScreen extends StatelessWidget {
   final String displayName;
@@ -33,8 +34,8 @@ class CaregiverHomeScreen extends StatelessWidget {
       backgroundColor: _backgroundColor,
       appBar: AppBar(
         title: const Text('PillPaalala'),
-        backgroundColor: _backgroundColor,
         actions: [
+          const SyncIndicator(),
           IconButton(
             onPressed: onLogout,
             icon: const Icon(Icons.logout),

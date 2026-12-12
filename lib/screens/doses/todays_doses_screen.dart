@@ -7,12 +7,14 @@ class TodaysDosesScreen extends StatefulWidget {
   final String seniorId;
   final String seniorName;
   final bool readOnly;
+  final bool seniorMode;
 
   const TodaysDosesScreen({
     super.key,
     required this.seniorId,
     required this.seniorName,
     this.readOnly = false,
+    this.seniorMode = false,
   });
 
   @override
@@ -382,23 +384,41 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
 
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final narrow = constraints.maxWidth < 300;
+                  final narrow =
+                      constraints.maxWidth < 300 || widget.seniorMode;
 
                   final takenButton = FilledButton.icon(
                     onPressed: isUpdating ? null : () => _markTaken(dose),
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Taken'),
+                    icon: Icon(
+                      Icons.check_circle_outline,
+                      size: widget.seniorMode ? 28 : 24,
+                    ),
+                    label: Text(
+                      widget.seniorMode ? 'I Took It' : 'Taken',
+                      style: TextStyle(
+                        fontSize: widget.seniorMode ? 24 : 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF0F766E),
+                      minimumSize: Size(0, widget.seniorMode ? 72 : 48),
                     ),
                   );
 
                   final skipButton = OutlinedButton.icon(
                     onPressed: isUpdating ? null : () => _markSkipped(dose),
                     icon: const Icon(Icons.remove_circle_outline),
-                    label: const Text('Skip'),
+                    label: Text(
+                      widget.seniorMode ? 'Skip This Dose' : 'Skip',
+                      style: TextStyle(fontSize: widget.seniorMode ? 18 : 14),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: Size(0, widget.seniorMode ? 56 : 48),
+                    ),
                   );
 
+                  // Vertical layout for seniors and narrow screens.
                   if (narrow) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -410,6 +430,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                     );
                   }
 
+                  // Horizontal layout for wider caregiver screens.
                   return Row(
                     children: [
                       Expanded(child: takenButton),
@@ -619,7 +640,7 @@ class _TodaysDosesScreenState extends State<TodaysDosesScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        widget.readOnly
+                        widget.readOnly || widget.seniorMode
                             ? 'Doses will appear here when scheduled by the caregiver.'
                             : 'Generate doses from the medicine schedule first.',
                         textAlign: TextAlign.center,

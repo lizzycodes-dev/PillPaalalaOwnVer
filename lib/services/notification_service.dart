@@ -177,4 +177,24 @@ class NotificationService {
 
     return _notifications.pendingNotificationRequests();
   }
+
+  Future<void> cancelMedicationReminders({String? seniorId}) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+
+    await initialize();
+
+    final pending = await getPendingNotifications();
+
+    final prefix = seniorId == null ? 'dose:' : 'dose:$seniorId:';
+
+    for (final notification in pending) {
+      final payload = notification.payload;
+
+      if (payload != null && payload.startsWith(prefix)) {
+        await cancelNotification(notification.id);
+      }
+    }
+  }
 }

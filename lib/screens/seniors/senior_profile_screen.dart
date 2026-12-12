@@ -13,6 +13,7 @@ import '../medicines/add_medicine_screen.dart';
 import '../../services/firestore_service.dart';
 import '../../models/senior.dart';
 import 'edit_senior_screen.dart';
+import '../invitations/generate_invitation_screen.dart';
 
 class SeniorProfileScreen extends StatefulWidget {
   final Senior senior;
@@ -24,6 +25,9 @@ class SeniorProfileScreen extends StatefulWidget {
 }
 
 class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
+  static const _primary = Color(0xFF0F766E);
+  static const _background = Color(0xFFF6F8F5);
+
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profileStream;
   DoseNotificationCoordinator? _notificationCoordinator;
 
@@ -122,16 +126,84 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
     super.dispose();
   }
 
+  // ---------- Helpers ----------
+
+  void _open(Widget page) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
+
+  Future<void> _addMedicine(Senior senior) async {
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => AddMedicineScreen(seniorId: senior.id)),
+    );
+
+    if (!mounted) return;
+
+    if (created == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Medicine added successfully!')),
+      );
+    }
+  }
+
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 12),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    ),
+  );
+
+  Widget _navTile({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required VoidCallback onTap,
+    Color color = _primary,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(
+        title,
+        style: TextStyle(color: color == _primary ? null : color),
+      ),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+
+  Widget _group(List<Widget> items) {
+    return Card(
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            items[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _infoTile(IconData icon, String title, String value) {
+    return ListTile(
+      leading: Icon(icon, color: _primary),
+      title: Text(title),
+      subtitle: Text(value),
+    );
+  }
+
+  // ---------- Build ----------
+
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF0F766E);
-    const backgroundColor = Color(0xFFF6F8F5);
-
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: _background,
       appBar: AppBar(
         title: const Text('Senior Profile'),
-        backgroundColor: backgroundColor,
+        backgroundColor: _background,
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _profileStream,
@@ -139,11 +211,9 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
           if (snapshot.hasError) {
             return const Center(child: Text('Unable to load senior profile.'));
           }
-
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-
           if (!snapshot.data!.exists) {
             return const Center(child: Text('Senior profile not found.'));
           }
@@ -157,6 +227,7 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
+                    // ---------- Header ----------
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -168,7 +239,7 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                               child: Icon(
                                 Icons.elderly,
                                 size: 48,
-                                color: primaryColor,
+                                color: _primary,
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -193,259 +264,118 @@ class _SeniorProfileScreenState extends State<SeniorProfileScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      'Personal Information',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                    // ---------- Care Management ----------
+                    _sectionTitle('Care Management'),
+                    _group([
+                      _navTile(
+                        icon: Icons.today_outlined,
+                        title: "Today's Doses",
+                        subtitle: 'See what is due and confirm doses',
+                        onTap: () => _open(
+                          TodaysDosesScreen(
+                            seniorId: senior.id,
+                            seniorName: senior.name,
+                          ),
+                        ),
                       ),
-                    ),
+                      _navTile(
+                        icon: Icons.medication_outlined,
+                        title: 'Medicines',
+                        subtitle: 'View and manage medications and schedules',
+                        onTap: () => _open(
+                          MedicineListScreen(
+                            seniorId: senior.id,
+                            seniorName: senior.name,
+                          ),
+                        ),
+                      ),
+                      _navTile(
+                        icon: Icons.history,
+                        title: 'Dose History',
+                        subtitle: 'View medicine intake records',
+                        onTap: () => _open(
+                          DoseHistoryScreen(
+                            seniorId: senior.id,
+                            seniorName: senior.name,
+                          ),
+                        ),
+                      ),
+                      _navTile(
+                        icon: Icons.notifications_outlined,
+                        title: 'Reminder Settings',
+                        subtitle: 'Sound, snooze, and alerts',
+                        onTap: () => _open(
+                          ReminderSettingsScreen(
+                            seniorId: senior.id,
+                            seniorName: senior.name,
+                          ),
+                        ),
+                      ),
+                    ]),
                     const SizedBox(height: 12),
-
-                    Card(
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: const Icon(
-                              Icons.calendar_month_outlined,
-                              color: primaryColor,
-                            ),
-                            title: const Text('Birth Year'),
-                            subtitle: Text(
-                              senior.birthYear?.toString() ?? 'Not provided',
-                            ),
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.notes_outlined,
-                              color: primaryColor,
-                            ),
-                            title: const Text('Notes'),
-                            subtitle: Text(
-                              senior.notes?.isNotEmpty == true
-                                  ? senior.notes!
-                                  : 'No notes provided',
-                            ),
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.phone_outlined,
-                              color: primaryColor,
-                            ),
-                            title: const Text('Emergency Contact'),
-                            subtitle: Text(
-                              senior.emergencyContact?.isNotEmpty == true
-                                  ? senior.emergencyContact!
-                                  : 'Not provided',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    const Text(
-                      'Care Management',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    Card(
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: const Icon(
-                              Icons.medication_outlined,
-                              color: primaryColor,
-                            ),
-                            title: const Text('Medicines'),
-                            subtitle: const Text(
-                              'Manage medications and schedules',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Medicine management coming next!',
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.history,
-                              color: primaryColor,
-                            ),
-                            title: const Text('Dose History'),
-                            subtitle: const Text(
-                              'View medicine intake records',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Dose history coming soon!'),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
                     FilledButton.icon(
-                      onPressed: () async {
-                        final created = await Navigator.push<bool>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                AddMedicineScreen(seniorId: senior.id),
-                          ),
-                        );
-
-                        if (!context.mounted) return;
-
-                        if (created == true) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Medicine added successfully!'),
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.medication_outlined),
+                      onPressed: () => _addMedicine(senior),
+                      icon: const Icon(Icons.add),
                       label: const Text('Add Medicine'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F766E),
+                        backgroundColor: _primary,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
                     ),
 
-                    const SizedBox(height: 12),
+                    // ---------- Personal Information ----------
+                    _sectionTitle('Personal Information'),
+                    _group([
+                      _infoTile(
+                        Icons.calendar_month_outlined,
+                        'Birth Year',
+                        senior.birthYear?.toString() ?? 'Not provided',
+                      ),
+                      _infoTile(
+                        Icons.phone_outlined,
+                        'Emergency Contact',
+                        senior.emergencyContact?.isNotEmpty == true
+                            ? senior.emergencyContact!
+                            : 'Not provided',
+                      ),
+                      _infoTile(
+                        Icons.notes_outlined,
+                        'Notes',
+                        senior.notes?.isNotEmpty == true
+                            ? senior.notes!
+                            : 'No notes provided',
+                      ),
+                    ]),
 
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => MedicineListScreen(
+                    // ---------- Manage Profile ----------
+                    _sectionTitle('Manage Profile'),
+                    _group([
+                      _navTile(
+                        icon: Icons.edit_outlined,
+                        title: 'Edit Senior Profile',
+                        onTap: () => _open(EditSeniorScreen(senior: senior)),
+                      ),
+                      if (!senior.archived) ...[
+                        _navTile(
+                          icon: Icons.person_add_alt_1,
+                          title: 'Generate Invitation Code',
+                          subtitle: 'Give a family member view-only access',
+                          onTap: () => _open(
+                            GenerateInvitationScreen(
                               seniorId: senior.id,
                               seniorName: senior.name,
                             ),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.medication_liquid_outlined),
-                      label: const Text('View Medicines'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0F766E),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                    ),
-
+                        ),
+                        _navTile(
+                          icon: Icons.archive_outlined,
+                          title: 'Archive Senior Profile',
+                          color: Colors.deepOrange,
+                          onTap: () => _archiveSenior(senior),
+                        ),
+                      ],
+                    ]),
                     const SizedBox(height: 12),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => TodaysDosesScreen(
-                                seniorId: widget.senior.id,
-                                seniorName: widget.senior.name,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.today_outlined),
-                        label: const Text("Today's Doses"),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DoseHistoryScreen(
-                                seniorId: widget.senior.id,
-                                seniorName: widget.senior.name,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.history_outlined),
-                        label: const Text('Dose History'),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ReminderSettingsScreen(
-                                seniorId: widget.senior.id,
-                                seniorName: widget.senior.name,
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.notifications_outlined),
-                        label: const Text('Reminder Settings'),
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        await Navigator.push<bool>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => EditSeniorScreen(senior: senior),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Edit Senior Profile'),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    OutlinedButton.icon(
-                      onPressed: () => _archiveSenior(senior),
-                      icon: const Icon(Icons.archive_outlined),
-                      label: const Text('Archive Senior Profile'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.deepOrange,
-                        side: const BorderSide(color: Colors.deepOrange),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                    ),
                   ],
                 ),
               ),

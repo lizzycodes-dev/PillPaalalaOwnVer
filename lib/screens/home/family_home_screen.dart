@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../models/membership.dart';
 import '../../providers/membership_provider.dart';
 import '../family/family_dashboard_screen.dart';
+import '../invitations/join_invitation_screen.dart';
+import '../../widgets/sync_indicator.dart';
 
 class FamilyHomeScreen extends StatelessWidget {
   final String displayName;
@@ -32,10 +34,21 @@ class FamilyHomeScreen extends StatelessWidget {
     );
   }
 
-  void _joinUsingCode(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Invitation system coming soon.')),
+  Future<void> _joinUsingCode(BuildContext context) async {
+    final joined = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const JoinInvitationScreen(expectedRole: 'family'),
+      ),
     );
+
+    if (!context.mounted) return;
+
+    if (joined == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile connected successfully.')),
+      );
+    }
   }
 
   @override
@@ -46,8 +59,8 @@ class FamilyHomeScreen extends StatelessWidget {
       backgroundColor: _backgroundColor,
       appBar: AppBar(
         title: const Text('PillPaalala'),
-        backgroundColor: _backgroundColor,
         actions: [
+          const SyncIndicator(),
           IconButton(
             onPressed: onLogout,
             icon: const Icon(Icons.logout),

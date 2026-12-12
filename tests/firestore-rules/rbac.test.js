@@ -1082,3 +1082,822 @@ deny('Unrelated caregiver cannot change reminder settings', 'caregiver-b', db =>
 test('Anonymous cannot read senior profile', async () => {
     await assertFails(getDoc(profileRef(testEnv.unauthenticatedContext().firestore())));
 });
+
+// ========================================
+// INVITATION SECURITY TESTS
+// ========================================
+
+const INVITE_CODE = 'A'.repeat(32);
+
+function inviteRef(db, code = INVITE_CODE) {
+    return doc(db, 'invitations', code);
+}
+
+function createTestInvitation(overrides = {}) {
+    return {
+        seniorId: 'senior-profile-a',
+        seniorName: 'Test Senior Maria',
+        role: 'family',
+        createdBy: 'caregiver-a',
+        createdAt: serverTimestamp(),
+        expiresAt: Timestamp.fromMillis(
+            Date.now() + 23 * 60 * 60 * 1000
+        ),
+        status: 'active',
+        usedBy: null,
+        usedAt: null,
+        ...overrides,
+    };
+}
+
+async function generateTestInvitation(overrides = {}) {
+    await assertSucceeds(
+        setDoc(
+            inviteRef(asUser('caregiver-a')),
+            createTestInvitation(overrides)
+        )
+    );
+}
+
+function redeemTestInvitation(
+    db,
+    uid,
+    role = 'family',
+    options = {}
+) {
+    const batch = writeBatch(db);
+
+    const seniorId =
+        options.seniorId ?? 'senior-profile-a';
+
+    const code =
+        options.code ?? INVITE_CODE;
+
+    if (!options.omitMember) {
+        batch.set(
+            doc(db, 'seniors', seniorId, 'members', uid),
+            {
+                role,
+                displayName: uid,
+                joinedAt: serverTimestamp(),
+                invitationCode: code,
+            }
+        );
+    }
+
+    if (!options.omitMembership) {
+        batch.set(
+            doc(db, 'users', uid, 'memberships', seniorId),
+            {
+                role,
+                seniorName: 'Test Senior Maria',
+                joinedAt: serverTimestamp(),
+                invitationCode: code,
+            }
+        );
+    }
+
+    if (!options.omitInvitationUpdate) {
+        batch.update(inviteRef(db, code), {
+            status: 'used',
+            usedBy: uid,
+            usedAt: serverTimestamp(),
+        });
+    }
+
+    return batch.commit();
+}
+
+// 150
+test('Caregiver can generate Family invitation', async () => {
+    await generateTestInvitation();
+});
+
+// 151
+test('Caregiver can generate Senior invitation', async () => {
+    await generateTestInvitation({ role: 'senior' });
+});
+
+// 152
+test('Family cannot generate invitation', async () => {
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('family-a')),
+            createTestInvitation({
+                createdBy: 'family-a',
+            })
+        )
+    );
+});
+
+// 153
+test('Senior cannot generate invitation', async () => {
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('senior-a')),
+            createTestInvitation({
+                createdBy: 'senior-a',
+            })
+        )
+    );
+});
+
+// 154
+test('Unrelated caregiver cannot generate invitation', async () => {
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('caregiver-b')),
+            createTestInvitation({
+                createdBy: 'caregiver-b',
+            })
+        )
+    );
+});
+
+// 155
+test('Caregiver role invitation is rejected', async () => {
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('caregiver-a')),
+            createTestInvitation({
+                role: 'caregiver',
+            })
+        )
+    );
+});
+
+// 156
+test('Expired invitation creation is rejected', async () => {
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('caregiver-a')),
+            createTestInvitation({
+                expiresAt: Timestamp.fromMillis(
+                    Date.now() - 60000
+                ),
+            })
+        )
+    );
+});
+
+// 157
+test('Invitation exceeding 24 hours is rejected', async () => {
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('caregiver-a')),
+            createTestInvitation({
+                expiresAt: Timestamp.fromMillis(
+                    Date.now() + 48 * 60 * 60 * 1000
+                ),
+            })
+        )
+    );
+});
+
+// 158
+test('Invalid invitation code format is rejected', async () => {
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('caregiver-a'), '123456'),
+            createTestInvitation()
+        )
+    );
+});
+
+// 159
+test('Caregiver cannot invite to archived profile', async () => {
+    await assertSucceeds(
+        archive(asUser('caregiver-a'))
+    );
+
+    await assertFails(
+        setDoc(
+            inviteRef(asUser('caregiver-a')),
+            createTestInvitation()
+        )
+    );
+});
+
+// 160
+test('Caregiver can read own invitation', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        getDoc(inviteRef(asUser('caregiver-a')))
+    );
+});
+
+// 161
+test('Family can retrieve valid Family invitation', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        getDoc(inviteRef(asUser('family-b')))
+    );
+});
+
+// 162
+test('Senior can retrieve valid Senior invitation', async () => {
+    await generateTestInvitation({ role: 'senior' });
+
+    await assertSucceeds(
+        getDoc(inviteRef(asUser('senior-b')))
+    );
+});
+
+// 163
+test('Family cannot retrieve Senior invitation', async () => {
+    await generateTestInvitation({ role: 'senior' });
+
+    await assertFails(
+        getDoc(inviteRef(asUser('family-b')))
+    );
+});
+
+// 164
+test('Senior cannot retrieve Family invitation', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        getDoc(inviteRef(asUser('senior-b')))
+    );
+});
+
+// 165
+test('Users cannot list invitation codes', async () => {
+    await generateTestInvitation();
+
+    for (const uid of [
+        'caregiver-a',
+        'caregiver-b',
+        'family-b',
+        'senior-b',
+    ]) {
+        await assertFails(
+            getDocs(collection(asUser(uid), 'invitations'))
+        );
+    }
+});
+
+// 166
+test('Anonymous user cannot retrieve invitation', async () => {
+    await generateTestInvitation();
+
+    const db = testEnv
+        .unauthenticatedContext()
+        .firestore();
+
+    await assertFails(
+        getDoc(inviteRef(db))
+    );
+});
+
+// 167
+test('Family can redeem valid invitation', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b'
+        )
+    );
+});
+
+// 168
+test('Senior can redeem valid invitation', async () => {
+    await generateTestInvitation({ role: 'senior' });
+
+    await assertSucceeds(
+        redeemTestInvitation(
+            asUser('senior-b'),
+            'senior-b',
+            'senior'
+        )
+    );
+});
+
+// 169
+test('Family cannot redeem Senior invitation', async () => {
+    await generateTestInvitation({ role: 'senior' });
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'senior'
+        )
+    );
+});
+
+// 170
+test('Senior cannot redeem Family invitation', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('senior-b'),
+            'senior-b',
+            'family'
+        )
+    );
+});
+
+// 171
+test('Family cannot redeem invitation for another UID', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-a'
+        )
+    );
+});
+
+// 172
+test('Existing member cannot redeem duplicate membership', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-a'),
+            'family-a'
+        )
+    );
+});
+
+// 173
+test('Invitation cannot be redeemed twice', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b'
+        )
+    );
+
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+        await setDoc(
+            doc(ctx.firestore(), 'users', 'family-c'),
+            {
+                displayName: 'Family C',
+                accountType: 'family',
+                createdAt: Timestamp.now(),
+            }
+        );
+    });
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-c'),
+            'family-c'
+        )
+    );
+});
+
+// 174
+test('Expired invitation cannot be redeemed', async () => {
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+        await setDoc(
+            inviteRef(ctx.firestore()),
+            createTestInvitation({
+                expiresAt: Timestamp.fromMillis(
+                    Date.now() - 60000
+                ),
+            })
+        );
+    });
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b'
+        )
+    );
+});
+
+// 175
+test('Caregiver can revoke own invitation', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        updateDoc(inviteRef(asUser('caregiver-a')), {
+            status: 'revoked',
+        })
+    );
+});
+
+// 176
+test('Unrelated caregiver cannot revoke invitation', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        updateDoc(inviteRef(asUser('caregiver-b')), {
+            status: 'revoked',
+        })
+    );
+});
+
+// 177
+test('Revoked invitation cannot be redeemed', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        updateDoc(inviteRef(asUser('caregiver-a')), {
+            status: 'revoked',
+        })
+    );
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b'
+        )
+    );
+});
+
+// 178
+test('Invitation cannot link an archived profile', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        archive(asUser('caregiver-a'))
+    );
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b'
+        )
+    );
+});
+
+// 179
+test('Redemption without senior member is rejected', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'family',
+            { omitMember: true }
+        )
+    );
+});
+
+// 180
+test('Redemption without user membership is rejected', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'family',
+            { omitMembership: true }
+        )
+    );
+});
+
+// 181
+test('Membership without invitation consumption is rejected', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'family',
+            { omitInvitationUpdate: true }
+        )
+    );
+});
+
+// 182
+test('Invitation cannot be used for a different profile', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'family',
+            { seniorId: 'senior-profile-b' }
+        )
+    );
+});
+
+// 183
+test('Caregiver cannot change invitation role', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        updateDoc(inviteRef(asUser('caregiver-a')), {
+            role: 'senior',
+        })
+    );
+});
+
+// 184
+test('Caregiver cannot extend invitation expiration', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        updateDoc(inviteRef(asUser('caregiver-a')), {
+            expiresAt: Timestamp.fromMillis(
+                Date.now() + 48 * 60 * 60 * 1000
+            ),
+        })
+    );
+});
+
+// 185
+test('Caregiver cannot delete invitation', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        deleteDoc(inviteRef(asUser('caregiver-a')))
+    );
+});
+
+// 186
+test('Family gains read-only access after redemption', async () => {
+    await generateTestInvitation();
+
+    const db = asUser('family-b');
+
+    await assertFails(getDoc(profileRef(db)));
+
+    await assertSucceeds(
+        redeemTestInvitation(db, 'family-b')
+    );
+
+    await assertSucceeds(getDoc(profileRef(db)));
+    await assertSucceeds(getDoc(medicineRef(db)));
+    await assertSucceeds(getDoc(doseRef(db, 'dose-pending')));
+
+    await assertFails(editProfile(db));
+    await assertFails(editMedicine(db));
+
+    await assertFails(
+        updateDoc(
+            doseRef(db, 'dose-pending'),
+            markTestDoseTaken('family-b')
+        )
+    );
+});
+
+// 187
+test('Senior gains medication recording access after redemption', async () => {
+    await generateTestInvitation({ role: 'senior' });
+
+    const db = asUser('senior-b');
+
+    await assertFails(getDoc(profileRef(db)));
+
+    await assertSucceeds(
+        redeemTestInvitation(db, 'senior-b', 'senior')
+    );
+
+    await assertSucceeds(getDoc(profileRef(db)));
+    await assertSucceeds(getDoc(medicineRef(db)));
+
+    await assertSucceeds(
+        updateDoc(
+            doseRef(db, 'dose-pending'),
+            markTestDoseTaken('senior-b')
+        )
+    );
+
+    await assertFails(editMedicine(db));
+    await assertFails(editProfile(db));
+});
+
+// 188
+test('Successful redemption creates both memberships and consumes code', async () => {
+    await generateTestInvitation();
+
+    await assertSucceeds(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b'
+        )
+    );
+
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+        const db = ctx.firestore();
+
+        const member = await getDoc(
+            doc(db, 'seniors', 'senior-profile-a',
+                'members', 'family-b')
+        );
+
+        const membership = await getDoc(
+            doc(db, 'users', 'family-b',
+                'memberships', 'senior-profile-a')
+        );
+
+        const invitation = await getDoc(inviteRef(db));
+
+        assert.equal(member.exists(), true);
+        assert.equal(membership.exists(), true);
+        assert.equal(member.data().role, 'family');
+        assert.equal(membership.data().role, 'family');
+        assert.equal(invitation.data().status, 'used');
+        assert.equal(invitation.data().usedBy, 'family-b');
+    });
+});
+
+// 189
+test('Failed redemption leaves no partial membership documents', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'family',
+            { omitMembership: true }
+        )
+    );
+
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+        const db = ctx.firestore();
+
+        const member = await getDoc(
+            doc(db, 'seniors', 'senior-profile-a',
+                'members', 'family-b')
+        );
+
+        const membership = await getDoc(
+            doc(db, 'users', 'family-b',
+                'memberships', 'senior-profile-a')
+        );
+
+        const invitation = await getDoc(inviteRef(db));
+
+        assert.equal(member.exists(), false);
+        assert.equal(membership.exists(), false);
+        assert.equal(invitation.data().status, 'active');
+        assert.equal(invitation.data().usedBy, null);
+    });
+});
+
+    // ========================================
+    // PERSONAL PROFILE AND ACCESSIBILITY
+    // ========================================
+
+    for (const uid of [
+        'caregiver-a',
+        'family-a',
+        'senior-a',
+        'legacy-caregiver',
+    ]) {
+        test(`${uid} can update own display name`, async () => {
+            const db = testEnv
+                .authenticatedContext(uid)
+                .firestore();
+
+            await assertSucceeds(
+                updateDoc(doc(db, 'users', uid), {
+                    displayName: 'Updated Name',
+                })
+            );
+        });
+
+        test(`${uid} can update own text size`, async () => {
+            const db = testEnv
+                .authenticatedContext(uid)
+                .firestore();
+
+            await assertSucceeds(
+                updateDoc(doc(db, 'users', uid), {
+                    textScale: 1.5,
+                })
+            );
+        });
+
+        test(`${uid} can update own language`, async () => {
+            const db = testEnv
+                .authenticatedContext(uid)
+                .firestore();
+
+            await assertSucceeds(
+                updateDoc(doc(db, 'users', uid), {
+                    language: 'ceb',
+                })
+            );
+        });
+    }
+
+    const invalidProfileUpdates = [
+        ['Empty display name', {
+            displayName: '',
+        }],
+        ['Excessively long display name', {
+            displayName: 'A'.repeat(101),
+        }],
+        ['Numeric display name', {
+            displayName: 123,
+        }],
+        ['Invalid language', {
+            language: 'invalid',
+        }],
+        ['Invalid text scale', {
+            textScale: 10,
+        }],
+        ['Negative text scale', {
+            textScale: -1,
+        }],
+        ['String text scale', {
+            textScale: '1.5',
+        }],
+        ['Account role modification', {
+            accountType: 'caregiver',
+        }],
+        ['Email modification', {
+            email: 'changed@example.com',
+        }],
+        ['UID modification', {
+            uid: 'caregiver-a',
+        }],
+        ['Creation date modification', {
+            createdAt: Timestamp.now(),
+        }],
+        ['Unauthorized field', {
+            isAdmin: true,
+        }],
+        ['Profile update with role escalation', {
+            displayName: 'Updated Name',
+            accountType: 'caregiver',
+        }],
+    ];
+
+    for (const [label, changes] of invalidProfileUpdates) {
+        test(`${label} is rejected`, async () => {
+            const db = testEnv
+                .authenticatedContext('family-a')
+                .firestore();
+
+            await assertFails(
+                updateDoc(
+                    doc(db, 'users', 'family-a'),
+                    changes
+                )
+            );
+        });
+    }
+
+    test('User cannot edit another user profile', async () => {
+        const db = testEnv
+            .authenticatedContext('family-a')
+            .firestore();
+
+        await assertFails(
+            updateDoc(doc(db, 'users', 'senior-a'), {
+                displayName: 'Unauthorized Name',
+            })
+        );
+    });
+
+    test('User cannot edit another user settings', async () => {
+        const db = testEnv
+            .authenticatedContext('caregiver-a')
+            .firestore();
+
+        await assertFails(
+            updateDoc(doc(db, 'users', 'senior-a'), {
+                language: 'fil',
+                textScale: 1.5,
+            })
+        );
+    });
+
+    test('Unauthenticated profile update is rejected', async () => {
+        const db = testEnv
+            .unauthenticatedContext()
+            .firestore();
+
+        await assertFails(
+            updateDoc(doc(db, 'users', 'senior-a'), {
+                displayName: 'Unauthorized Name',
+            })
+        );
+    });
+
+    test('Multiple valid preferences can be updated together', async () => {
+        const db = testEnv
+            .authenticatedContext('senior-a')
+            .firestore();
+
+        await assertSucceeds(
+            updateDoc(doc(db, 'users', 'senior-a'), {
+                displayName: 'Updated Senior',
+                language: 'fil',
+                textScale: 1.3,
+            })
+        );
+    });

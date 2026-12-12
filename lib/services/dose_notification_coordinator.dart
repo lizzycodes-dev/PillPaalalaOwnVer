@@ -27,6 +27,8 @@ class DoseNotificationCoordinator {
   bool _syncing = false;
   bool _needsSync = false;
 
+  Future<void>? _activeSync;
+
   Future<void> start() async {
     if (_running) return;
 
@@ -40,38 +42,57 @@ class DoseNotificationCoordinator {
         .watchDoses(seniorId)
         .listen(
           (doses) {
-            debugPrint(
-              '[COORDINATOR] Received ${doses.length} doses '
-              'for senior $seniorId',
-            );
+            if (!_running) return;
 
             _latestDoses = doses;
+
+            debugPrint('[COORDINATOR] Received ${doses.length} doses');
+
             _requestSync();
           },
           onError: (Object error) {
-            debugPrint('Dose stream error: $error');
+            _latestDoses = null;
+            _handleStreamError(error);
           },
         );
 
     _settingsSubscription = _firestoreService
         .watchReminderSettings(seniorId)
-        .listen((settings) {
-          debugPrint('[COORDINATOR] Reminders enabled: ${settings.enabled}');
+        .listen(
+          (settings) {
+            if (!_running) return;
 
-          _latestSettings = settings;
-          _requestSync();
-        });
+            _latestSettings = settings;
+
+            debugPrint(
+              '[COORDINATOR] Reminders enabled: '
+              '${settings.enabled}',
+            );
+
+            _requestSync();
+          },
+          onError: (Object error) {
+            _latestSettings = null;
+            _handleStreamError(error);
+          },
+        );
+  }
+
+  void _handleStreamError(Object error) {
+    debugPrint('[COORDINATOR] Stream error: $error');
+
+    if (!_running) return;
+
+    _requestSync();
   }
 
   void _requestSync() {
-    if (!_running || _latestDoses == null || _latestSettings == null) {
-      return;
-    }
+    if (!_running) return;
 
     _needsSync = true;
 
     if (!_syncing) {
-      unawaited(_processSync());
+      _activeSync = _processSync();
     }
   }
 
@@ -98,13 +119,17 @@ class DoseNotificationCoordinator {
         );
       }
     } catch (error) {
-      debugPrint('Automatic notification sync failed: $error');
+      debugPrint('[COORDINATOR] Notification sync failed: $error');
     } finally {
       _syncing = false;
+
+      if (_running && _needsSync) {
+        _requestSync();
+      }
     }
   }
 
-  Future<void> dispose() async {
+  Future<void> dispose({bool cancelReminders = false}) async {
     _running = false;
     _needsSync = false;
 
@@ -113,5 +138,14 @@ class DoseNotificationCoordinator {
 
     _doseSubscription = null;
     _settingsSubscription = null;
+
+    await _activeSync;
+
+    _latestDoses = null;
+    _latestSettings = null;
+
+    if (cancelReminders) {
+      await _syncService.cancelSeniorReminders(seniorId);
+    }
   }
 }

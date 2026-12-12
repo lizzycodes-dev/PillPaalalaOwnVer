@@ -176,4 +176,19 @@ class DoseNotificationSyncService {
     // Let the caller handle errors from this operation.
     return operation;
   }
+
+  Future<void> cancelSeniorReminders(String seniorId) {
+    final operation = _syncQueue.then((_) {
+      return _notifications.cancelMedicationReminders(seniorId: seniorId);
+    });
+
+    _syncQueue = operation.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Reminder cancellation failed: $error');
+      },
+    );
+
+    return operation;
+  }
 }

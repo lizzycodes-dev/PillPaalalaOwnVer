@@ -1,0 +1,77 @@
+{
+    "@@locale":  "en",
+    "appName":  "PillPaalala",
+    "home":  "Home",
+    "profile":  "Profile",
+    "settings":  "Settings",
+    "language":  "Language",
+    "textSize":  "Text Size",
+    "logout":  "Log Out",
+    "save":  "Save",
+    "cancel":  "Cancel",
+    "confirm":  "Confirm",
+    "close":  "Close",
+    "retry":  "Retry",
+    "loading":  "Loading...",
+    "welcome":  "Welcome, {name}!",
+    "@welcome":  {
+                     "placeholders":  {
+                                          "name":  {
+                                                       "type":  "String"
+                                                   }
+                                      }
+                 },
+    "caregiver":  "Caregiver",
+    "family":  "Family",
+    "senior":  "Senior",
+    "mySeniors":  "My Seniors",
+    "myLovedOnes":  "My Loved Ones",
+    "myMedicines":  "My Medicines",
+    "todaysDoses":  "Today\u0027s Doses",
+    "medicationHistory":  "Medication History",
+    "medicationTime":  "Medication Time!",
+    "iTookIt":  "I Took It",
+    "skipDose":  "Skip This Dose",
+    "taken":  "Taken",
+    "skipped":  "Skipped",
+    "pending":  "Pending",
+    "missed":  "Missed",
+    "snooze":  "Snooze",
+    "editProfile":  "Edit Profile",
+    "fullName":  "Full Name",
+    "email":  "Email",
+    "accountRole":  "Account Role",
+    "resetPassword":  "Reset Password",
+    "joinUsingCode":  "Join Using Invitation Code",
+    "readOnlyAccess":  "Read-Only Access",
+    "accessibility":  "Accessibility",
+    "defaultSize":  "Default",
+    "mediumSize":  "Medium",
+    "largeSize":  "Large",
+    "extraLargeSize":  "Extra Large",
+    "preview":  "Preview",
+    "aboutApp":  "About PillPaalala",
+    "appDescription":  "Medication Reminder and Monitoring System",
+    "settingsSaved":  "Settings saved.",
+    "settingsSaveError":  "Unable to save settings.",
+    "settingsLoadError":  "Unable to load settings.",
+    "pleaseSignIn":  "Please sign in.",
+    "myProfile":  "My Profile",
+    "changePassword":  "Change Password",
+    "sendLink":  "Send Link",
+    "profileUpdated":  "Profile updated successfully.",
+    "profileUpdateError":  "Unable to update profile.",
+    "profileLoadError":  "Unable to load profile.",
+    "profileNotFound":  "Profile not found.",
+    "passwordResetSent":  "Password reset link sent.",
+    "passwordResetError":  "Unable to send password reset link.",
+    "resetPasswordPrompt":  "Send a password reset link to {email}?",
+    "userLabel":  "User",
+    "@resetPasswordPrompt":  {
+                                 "placeholders":  {
+                                                      "email":  {
+                                                                    "type":  "String"
+                                                                }
+                                                  }
+                             }
+}

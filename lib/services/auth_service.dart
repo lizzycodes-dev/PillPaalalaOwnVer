@@ -17,11 +17,8 @@ class AuthService {
     required String password,
     required String accountType,
   }) async {
-    // Temporary compatibility during role refactoring.
-    final allowedAccountTypes = [
-      ...AppUser.registrationAccountTypes,
-      AppUser.legacyStandardType,
-    ];
+    // Allow only supported registration account types.
+    final allowedAccountTypes = AppUser.registrationAccountTypes;
 
     if (!allowedAccountTypes.contains(accountType)) {
       throw ArgumentError('Invalid account type.');

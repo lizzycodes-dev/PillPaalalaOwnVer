@@ -46,17 +46,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    // Temporary protection while the new Firestore
-    // security rules are still being implemented.
-    if (_accountType != AppUser.seniorType) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This account type is not available yet.'),
-        ),
-      );
-      return;
-    }
-
     final success = await auth.register(
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
@@ -68,13 +57,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    if (success) {
-      Navigator.pop(context);
-    } else {
+    if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(auth.error ?? 'Registration failed.')),
       );
     }
+
+    // Successful registration is handled by the
+    // authentication state listener in main.dart.
   }
 
   Widget _roleOption({
