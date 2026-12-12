@@ -41,9 +41,9 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
   }
 
   bool _isToday(DateTime date) {
-    final now = DateTime.now().toUtc().add(Duration(hours: 8));
+    final now = DateTime.now().toUtc().add(const Duration(hours: 8));
 
-    final scheduled = date.toUtc().add(Duration(hours: 8));
+    final scheduled = date.toUtc().add(const Duration(hours: 8));
 
     return now.year == scheduled.year &&
         now.month == scheduled.month &&
@@ -65,11 +65,11 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
             color: color,
           ),
         ),
-        SizedBox(height: 4),
+        const SizedBox(height: 4),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12),
+          style: const TextStyle(fontSize: 12),
         ),
       ],
     );
@@ -82,14 +82,14 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
         if (snapshot.hasError) {
           return Card(
             child: Padding(
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
               child: Text(_l10n.inviteUi041, textAlign: TextAlign.center),
             ),
           );
         }
 
         if (!snapshot.hasData) {
-          return Card(
+          return const Card(
             child: Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
@@ -124,10 +124,13 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
               children: [
                 Text(
                   _l10n.inviteUi042,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
 
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
 
                 Row(
                   children: [
@@ -155,7 +158,7 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
                   ],
                 ),
 
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
 
                 Row(
                   children: [
@@ -176,30 +179,30 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
                   ],
                 ),
 
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
 
                 LinearProgressIndicator(
                   value: progress,
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(8),
                   color: _primaryColor,
-                  backgroundColor: Color(0xFFE5E7EB),
+                  backgroundColor: const Color(0xFFE5E7EB),
                 ),
 
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
 
                 Text(
                   total == 0
                       ? _l10n.inviteUi048
                       : _l10n.inviteMsg03(taken.toString(), total.toString()),
-                  style: TextStyle(color: Colors.black54, fontSize: 13),
+                  style: const TextStyle(color: Colors.black54, fontSize: 13),
                 ),
 
                 if (overdue > 0) ...[
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   Text(
                     _l10n.inviteMsg04(overdue.toString()),
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.deepOrange,
                       fontWeight: FontWeight.w600,
                     ),
@@ -227,14 +230,14 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
         leading: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Color(0xFFD6EEE9),
+            color: const Color(0xFFD6EEE9),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: _primaryColor),
         ),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(subtitle),
-        trailing: Icon(Icons.chevron_right),
+        trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
     );
@@ -254,14 +257,14 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
           if (snapshot.hasError) {
             return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Text(_l10n.inviteUi050, textAlign: TextAlign.center),
               ),
             );
           }
 
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator());
           }
 
           final senior = snapshot.data;
@@ -275,7 +278,7 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
+                  const CircleAvatar(
                     radius: 30,
                     backgroundColor: Color(0xFFD6EEE9),
                     child: Icon(
@@ -285,7 +288,7 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
                     ),
                   ),
 
-                  SizedBox(width: 16),
+                  const SizedBox(width: 16),
 
                   Expanded(
                     child: Column(
@@ -293,17 +296,17 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
                       children: [
                         Text(
                           senior.name,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
 
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
 
                         Text(
                           _l10n.inviteUi052,
-                          style: TextStyle(color: Colors.black54),
+                          style: const TextStyle(color: Colors.black54),
                         ),
                       ],
                     ),
@@ -311,18 +314,21 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
                 ],
               ),
 
-              SizedBox(height: 24),
+              const SizedBox(height: 24),
 
               _medicationSummary(),
 
-              SizedBox(height: 24),
+              const SizedBox(height: 24),
 
               Text(
                 _l10n.inviteUi053,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
 
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
 
               _actionCard(
                 icon: Icons.medication_outlined,
@@ -377,20 +383,27 @@ class _FamilyDashboardScreenState extends State<FamilyDashboardScreen> {
                 },
               ),
 
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.shield_outlined, color: Colors.grey, size: 18),
+                  const Icon(
+                    Icons.shield_outlined,
+                    color: Colors.grey,
+                    size: 18,
+                  ),
 
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
 
                   Flexible(
                     child: Text(
                       _l10n.inviteUi060,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black54, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.black54,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],

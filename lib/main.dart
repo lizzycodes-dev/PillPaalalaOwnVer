@@ -65,7 +65,7 @@ Future<void> main() async {
         home: Scaffold(
           body: Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Builder(
                 builder: (context) => Text(
                   AppLocalizations.of(context).authUi33,
@@ -108,7 +108,7 @@ class _PillPaalalaAppState extends State<PillPaalalaApp> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return AppShell(
-            key: ValueKey('auth-error'),
+            key: const ValueKey('auth-error'),
             home: Builder(
               builder: (context) => Scaffold(
                 body: Center(

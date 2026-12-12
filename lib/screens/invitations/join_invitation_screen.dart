@@ -25,7 +25,8 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
 
   bool get _isSenior => widget.expectedRole == 'senior';
 
-  Color get _primaryColor => _isSenior ? Color(0xFF0F766E) : Color(0xFF2563EB);
+  Color get _primaryColor =>
+      _isSenior ? const Color(0xFF0F766E) : const Color(0xFF2563EB);
 
   String _normalizeCode(String value) {
     return value.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
@@ -93,26 +94,29 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: Color(0xFFF6F8F5),
+        backgroundColor: const Color(0xFFF6F8F5),
         appBar: AppBar(title: Text(_l10n.inviteUi028)),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 600),
+              constraints: const BoxConstraints(maxWidth: 600),
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
                   Icon(Icons.link, size: 80, color: _primaryColor),
 
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
                   Text(
                     _isSenior ? _l10n.inviteUi029 : _l10n.inviteUi030,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
 
                   Text(
                     _l10n.inviteUi031,
@@ -120,7 +124,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                     style: TextStyle(fontSize: _isSenior ? 20 : 16),
                   ),
 
-                  SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
                   Card(
                     child: Padding(
@@ -138,7 +142,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                               ),
                             ),
 
-                            SizedBox(height: 12),
+                            const SizedBox(height: 12),
 
                             TextFormField(
                               controller: _controller,
@@ -169,18 +173,18 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                               },
                             ),
 
-                            SizedBox(height: 12),
+                            const SizedBox(height: 12),
 
                             OutlinedButton.icon(
                               onPressed: _busy ? null : _pasteCode,
                               style: OutlinedButton.styleFrom(
-                                minimumSize: Size(double.infinity, 52),
+                                minimumSize: const Size(double.infinity, 52),
                               ),
-                              icon: Icon(Icons.content_paste),
+                              icon: const Icon(Icons.content_paste),
                               label: Text(_l10n.inviteUi036),
                             ),
 
-                            SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
                             FilledButton.icon(
                               onPressed: _busy ? null : _join,
@@ -191,7 +195,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                                   _isSenior ? 72 : 56,
                                 ),
                               ),
-                              icon: Icon(Icons.link),
+                              icon: const Icon(Icons.link),
                               label: Text(
                                 _busy ? _l10n.inviteUi037 : _l10n.inviteUi038,
                                 style: TextStyle(fontSize: _isSenior ? 22 : 16),
@@ -199,15 +203,15 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                             ),
 
                             if (_busy) ...[
-                              SizedBox(height: 20),
-                              Center(child: CircularProgressIndicator()),
+                              const SizedBox(height: 20),
+                              const Center(child: CircularProgressIndicator()),
                             ],
 
                             if (_error != null) ...[
-                              SizedBox(height: 16),
+                              const SizedBox(height: 16),
                               Text(
                                 _error!,
-                                style: TextStyle(color: Colors.red),
+                                style: const TextStyle(color: Colors.red),
                                 textAlign: TextAlign.center,
                               ),
                             ],
@@ -217,7 +221,7 @@ class _JoinInvitationScreenState extends State<JoinInvitationScreen> {
                     ),
                   ),
 
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
                   Card(
                     child: Padding(

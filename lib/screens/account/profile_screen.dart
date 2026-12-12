@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../subscription/subscription_screen.dart';
 import '../../l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -260,6 +261,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onTap: _resetPassword,
                 ),
               ),
+
+              if (role == 'caregiver' || role == 'standard') ...[
+                const SizedBox(height: 12),
+
+                Card(
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.workspace_premium_outlined,
+                      color: Color(0xFF0F766E),
+                    ),
+                    title: Text(l10n.subTitle),
+                    subtitle: const Text('Manage your plan'),
+                    trailing: const Icon(Icons.chevron_right),
+                    enabled: !_busy,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SubscriptionScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
 
               if (_busy)
                 const Padding(

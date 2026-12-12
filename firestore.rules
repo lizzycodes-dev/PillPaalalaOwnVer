@@ -3,9 +3,65 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    match /subscriptions/{uid} {
+      allow get: if request.auth != null
+        && request.auth.uid == uid
+        && isCaregiverAccount(uid);
+
+      allow list: if false;
+
+      allow create, update, delete: if false;
+    }
+
+    function subscriptionPath(uid) {
+      return /databases/$(database)/documents/subscriptions/$(uid);
+    }
+
+    function seniorQuotaPath(uid) {
+      return /databases/$(database)/documents/senior_quotas/$(uid);
+    }
+
+    function familyQuotaPath(seniorId) {
+      return /databases/$(database)/documents/family_quotas/$(seniorId);
+    }
+
+    function hasPremium(uid) {
+      return exists(subscriptionPath(uid))
+        && get(subscriptionPath(uid)).data.plan == 'premium'
+        && get(subscriptionPath(uid)).data.status == 'active'
+        && get(subscriptionPath(uid)).data.expiresAt > request.time;
+    }
+
+    function seniorLimit(uid) {
+      return hasPremium(uid) ? 10 : 1;
+    }
+
+    function familyLimit(uid) {
+      return hasPremium(uid) ? 5 : 1;
+    }
+
+      function validSeniorQuota(uid, seniorId) {
+        let before = get(seniorQuotaPath(uid)).data;
+        let after = getAfter(seniorQuotaPath(uid)).data;
+
+        return after.count == before.count + 1
+          && after.count <= seniorLimit(uid)
+          && after.lastSeniorId == seniorId;
+      }
+
     // ========================================
     // HELPER FUNCTIONS
     // ========================================
+
+    function validFamilyQuota(seniorId, uid) {
+      let before = get(familyQuotaPath(seniorId)).data;
+      let after = getAfter(familyQuotaPath(seniorId)).data;
+      let owner = get(seniorPath(seniorId)).data.createdBy;
+
+      return after.count == before.count + 1
+        && after.count <= familyLimit(owner)
+        && after.lastMemberUid == uid;
+    }
 
     function signedIn() {
       return request.auth != null;
@@ -146,6 +202,81 @@ service cloud.firestore {
     // ========================================
     // INVITATIONS
     // ========================================
+
+    match /senior_quotas/{uid} {
+      allow get: if isOwner(uid)
+        && isCaregiverAccount(uid);
+
+      allow list, delete: if false;
+
+      allow create: if isOwner(uid)
+        && !exists(userPath(uid))
+        && getAfter(userPath(uid)).data.accountType == 'caregiver'
+        && request.resource.data.keys().hasAll([
+          'count',
+          'lastSeniorId'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'count',
+          'lastSeniorId'
+        ])
+        && request.resource.data.count is int
+        && request.resource.data.count == 0
+        && request.resource.data.lastSeniorId == null;
+
+      allow update: if isOwner(uid)
+        && isCaregiverAccount(uid)
+        && request.resource.data.keys().hasOnly([
+          'count',
+          'lastSeniorId'
+        ])
+        && request.resource.data.count is int
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= seniorLimit(uid)
+        && request.resource.data.lastSeniorId is string
+        && !exists(seniorPath(
+          request.resource.data.lastSeniorId
+        ))
+        && getAfter(seniorPath(
+          request.resource.data.lastSeniorId
+        )).data.createdBy == uid;
+    }
+
+    match /family_quotas/{seniorId} {
+      allow get: if isSeniorOwner(seniorId);
+
+      allow list, delete: if false;
+
+      allow create: if signedIn()
+        && isCaregiverAccount(request.auth.uid)
+        && !exists(seniorPath(seniorId))
+        && getAfter(seniorPath(seniorId)).data.createdBy
+          == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'count',
+          'lastMemberUid'
+        ])
+        && request.resource.data.count == 0
+        && request.resource.data.lastMemberUid == null;
+
+      allow update: if signedIn()
+        && get(userPath(request.auth.uid)).data.accountType == 'family'
+        && request.resource.data.keys().hasOnly([
+          'count',
+          'lastMemberUid'
+        ])
+        && request.resource.data.count is int
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= familyLimit(
+          get(seniorPath(seniorId)).data.createdBy
+        )
+        && request.resource.data.lastMemberUid == request.auth.uid
+        && !exists(memberPath(seniorId, request.auth.uid))
+        && getAfter(memberPath(
+          seniorId, request.auth.uid
+        )).data.role == 'family';
+    }
+
     match /invitations/{code} {
       function validNewInvitation() {
         let data = request.resource.data;
@@ -175,6 +306,10 @@ service cloud.firestore {
         let member = getAfter(memberPath(seniorId, uid)).data;
         let membership = getAfter(membershipPath(uid, seniorId)).data;
         return canRedeemInvitation(code, seniorId, uid, role)
+        && (
+          role == 'senior'
+          || validFamilyQuota(seniorId, uid)
+        )
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'usedBy', 'usedAt'])
           && request.resource.data.status == 'used'
           && request.resource.data.usedBy == uid
@@ -216,7 +351,15 @@ service cloud.firestore {
 
       allow create: if isOwner(uid)
         && request.resource.data.accountType
-          in ['caregiver', 'family', 'senior'];
+          in ['caregiver', 'family', 'senior']
+        && (
+          request.resource.data.accountType != 'caregiver'
+          || (
+            !exists(seniorQuotaPath(uid))
+            && getAfter(seniorQuotaPath(uid)).data.count == 0
+            && getAfter(seniorQuotaPath(uid)).data.lastSeniorId == null
+          )
+        );
 
       allow read: if isOwner(uid);
 
@@ -270,16 +413,16 @@ service cloud.firestore {
 
     match /seniors/{seniorId} {
 
-      allow create: if signedIn()
+    allow create: if signedIn()
         && isCaregiverAccount(request.auth.uid)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.archived == false
-        && validCaregiverSetup(
-          seniorId,
-          request.auth.uid
-        );
+        && validCaregiverSetup(seniorId, request.auth.uid)
+        && validSeniorQuota(request.auth.uid, seniorId)
+        && !exists(familyQuotaPath(seniorId))
+        && getAfter(familyQuotaPath(seniorId)).data.count == 0;
 
       allow read: if signedIn()
         && isCaregiverAccount(request.auth.uid)

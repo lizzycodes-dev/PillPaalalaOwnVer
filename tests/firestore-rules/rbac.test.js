@@ -8,20 +8,22 @@ const path = require('node:path');
         assertFails,
     } = require('@firebase/rules-unit-testing');
     const {
-    doc,
-    getDoc,
-    getDocs,
-    collection,
-    query,
-    where,
-    setDoc,
-    updateDoc,
-    deleteDoc,
-    writeBatch,
-    serverTimestamp,
-    Timestamp,
+        doc,
+        getDoc,
+        getDocs,
+        collection,
+        query,
+        where,
+        setDoc,
+        updateDoc,
+        deleteDoc,
+        writeBatch,
+        serverTimestamp,
+        Timestamp,
+        increment,
     } = require('firebase/firestore');
 const PROJECT_ID = 'demo-pillpaalala';
+
 let testEnv;
 function createTestDose() {
 return {
@@ -85,45 +87,67 @@ return {
     updatedAt: serverTimestamp(),
 };
 }
-async function createSeniorProfile(db, seniorId, caregiverUid) {
-const batch = writeBatch(db);
-const seniorRef = doc(db, 'seniors', seniorId);
-const memberRef = doc(
+async function createSeniorProfile(
     db,
-    'seniors',
     seniorId,
-    'members',
-    caregiverUid
-);
-const membershipRef = doc(
-    db,
-    'users',
     caregiverUid,
-    'memberships',
-    seniorId
-);
-batch.set(seniorRef, {
-    name: 'Test Senior Maria',
-    birthYear: 1955,
-    notes: null,
-    emergencyContact: null,
-    createdBy: caregiverUid,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    archived: false,
-    archivedAt: null,
-});
-batch.set(memberRef, {
-    role: 'caregiver',
-    displayName: 'Test Caregiver',
-    joinedAt: serverTimestamp(),
-});
-batch.set(membershipRef, {
-    role: 'caregiver',
-    seniorName: 'Test Senior Maria',
-    joinedAt: serverTimestamp(),
-});
-return batch.commit();
+    seed = false
+) {
+    const batch = writeBatch(db);
+
+    const seniorRef = doc(db, 'seniors', seniorId);
+
+    const memberRef = doc(
+        db, 'seniors', seniorId, 'members', caregiverUid
+    );
+
+    const membershipRef = doc(
+        db, 'users', caregiverUid, 'memberships', seniorId
+    );
+
+    batch.set(seniorRef, {
+        name: 'Test Senior Maria',
+        birthYear: 1955,
+        notes: null,
+        emergencyContact: null,
+        createdBy: caregiverUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        archived: false,
+        archivedAt: null,
+    });
+
+    batch.set(memberRef, {
+        role: 'caregiver',
+        displayName: 'Test Caregiver',
+        joinedAt: serverTimestamp(),
+    });
+
+    batch.set(membershipRef, {
+        role: 'caregiver',
+        seniorName: 'Test Senior Maria',
+        joinedAt: serverTimestamp(),
+    });
+
+    if (!seed) {
+        batch.update(
+            doc(db, 'senior_quotas', caregiverUid),
+            {
+                count: increment(1),
+                lastSeniorId: seniorId,
+            }
+        );
+
+        batch.set(
+            doc(db, 'family_quotas', seniorId),
+            {
+                count: 0,
+                lastMemberUid: null,
+            }
+        );
+    }
+
+    return batch.commit();
 }
 // Initialize our isolated testing environment.
     before(async () => {
@@ -192,7 +216,7 @@ beforeEach(async (t) => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
         const db = context.firestore();
         if (t.name !== 'Caregiver can create a senior profile with memberships') {
-            await createSeniorProfile(db, 'senior-profile-a', 'caregiver-a');
+            await createSeniorProfile(db, 'senior-profile-a', 'caregiver-a', true);
             if (t.name !== 'Caregiver can add medicine to own senior profile') {
                 await setDoc(medicineRef(db), {
                     ...createTestMedicine('caregiver-a'),
@@ -214,12 +238,59 @@ beforeEach(async (t) => {
             await linkMember(db, 'family-a', 'family');
             await linkMember(db, 'senior-a', 'senior');
         }
-        await createSeniorProfile(db, 'senior-profile-b', 'caregiver-b');
+        await createSeniorProfile(db, 'senior-profile-b', 'caregiver-b', true);
         await setDoc(medicineRef(db, 'medicine-a', 'senior-profile-b'), createTestMedicine('caregiver-b'));
         await setDoc(doc(db, 'seniors', 'senior-profile-b', 'doses', 'dose-pending'), createTestDose());
-        await createSeniorProfile(db, 'legacy-profile', 'legacy-caregiver');
+        await createSeniorProfile(db, 'legacy-profile', 'legacy-caregiver', true);
         await setDoc(medicineRef(db, 'medicine-a', 'legacy-profile'), createTestMedicine('legacy-caregiver'));
         await setDoc(doc(db, 'users', 'test-existing-account'), {accountType: 'caregiver', displayName: 'Existing', createdAt: Timestamp.now()});
+
+        const hasProfileA =
+            t.name !== 'Caregiver can create a senior profile with memberships';
+
+        await setDoc(doc(db, 'senior_quotas', 'caregiver-a'), {
+            count: hasProfileA ? 1 : 0,
+            lastSeniorId: hasProfileA ? 'senior-profile-a' : null,
+        });
+
+        await setDoc(doc(db, 'senior_quotas', 'caregiver-b'), {
+            count: 1,
+            lastSeniorId: 'senior-profile-b',
+        });
+
+        await setDoc(doc(db, 'senior_quotas', 'legacy-caregiver'), {
+            count: 1,
+            lastSeniorId: 'legacy-profile',
+        });
+
+        if (hasProfileA) {
+            await setDoc(doc(db, 'family_quotas', 'senior-profile-a'), {
+                count: 1,
+                lastMemberUid: 'family-a',
+            });
+        }
+
+        for (const seniorId of [
+            'senior-profile-b',
+            'legacy-profile',
+        ]) {
+            await setDoc(doc(db, 'family_quotas', seniorId), {
+                count: 0,
+                lastMemberUid: null,
+            });
+        }
+
+        for (const uid of ['caregiver-a', 'legacy-caregiver']) {
+            await setDoc(doc(db, 'subscriptions', uid), {
+                plan: 'premium',
+                status: 'active',
+                startedAt: Timestamp.now(),
+                expiresAt: Timestamp.fromMillis(
+                    Date.now() + 30 * 24 * 60 * 60 * 1000
+                ),
+            });
+        }
+
     });
 });
 // Clean up testing connections.
@@ -230,16 +301,34 @@ if (testEnv) {
 });
 // Test 1: Caregiver registration.
 test('Caregiver can create own user profile', async () => {
-const db = testEnv
-    .authenticatedContext('test-caregiver-registration')
-    .firestore();
-await assertSucceeds(
-    setDoc(doc(db, 'users', 'test-caregiver-registration'), {
-    displayName: 'Test Caregiver',
-    accountType: 'caregiver',
-    createdAt: Timestamp.now(),
-    })
-);
+    const uid = 'test-caregiver-registration';
+
+    const db = testEnv
+        .authenticatedContext(uid)
+        .firestore();
+
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'users', uid), {
+        displayName: 'Test Caregiver',
+        accountType: 'caregiver',
+        createdAt: Timestamp.now(),
+    });
+
+    batch.set(doc(db, 'senior_quotas', uid), {
+        count: 0,
+        lastSeniorId: null,
+    });
+
+    await assertSucceeds(batch.commit());
+
+    const quota = await assertSucceeds(
+        getDoc(doc(db, 'senior_quotas', uid))
+    );
+
+    assert.equal(quota.exists(), true);
+    assert.equal(quota.data().count, 0);
+    assert.equal(quota.data().lastSeniorId, null);
 });
 // Test 2: Family registration.
 test('Family can create own user profile', async () => {
@@ -1165,6 +1254,16 @@ function redeemTestInvitation(
         });
     }
 
+    if (role === 'family' && !options.omitQuota) {
+        batch.update(
+            doc(db, 'family_quotas', seniorId),
+            {
+                count: increment(1),
+                lastMemberUid: uid,
+            }
+        );
+    }
+
     return batch.commit();
 }
 
@@ -1901,3 +2000,446 @@ test('Failed redemption leaves no partial membership documents', async () => {
             })
         );
     });
+
+
+// ========================================
+// SUBSCRIPTION SECURITY TESTS
+// ========================================
+
+async function subSetPlan(uid, plan = 'premium',
+    status = 'active', expired = false) {
+    await testEnv.withSecurityRulesDisabled(async context => {
+        const db = context.firestore();
+
+        await setDoc(doc(db, 'subscriptions', uid), {
+            plan,
+            status,
+            startedAt: Timestamp.now(),
+            expiresAt: Timestamp.fromMillis(
+                Date.now() + (expired ? -86400000 : 86400000)
+            ),
+        });
+    });
+}
+
+async function subRegisterCaregiver(uid) {
+    const db = asUser(uid);
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'users', uid), {
+        displayName: 'Subscription Test Caregiver',
+        accountType: 'caregiver',
+        createdAt: serverTimestamp(),
+    });
+
+    batch.set(doc(db, 'senior_quotas', uid), {
+        count: 0,
+        lastSeniorId: null,
+    });
+
+    await assertSucceeds(batch.commit());
+
+    return db;
+}
+
+async function subCheckQuota(uid, expected) {
+    const snapshot = await assertSucceeds(
+        getDoc(doc(asUser(uid), 'senior_quotas', uid))
+    );
+
+    assert.equal(snapshot.data().count, expected);
+}
+
+async function subJoinFamily(uid, index) {
+    const code = index.toString(16)
+        .toUpperCase()
+        .padStart(32, '0');
+
+    await testEnv.withSecurityRulesDisabled(async context => {
+        await setDoc(doc(context.firestore(), 'users', uid), {
+            displayName: uid,
+            accountType: 'family',
+            createdAt: Timestamp.now(),
+        });
+    });
+
+    await assertSucceeds(
+        setDoc(
+            doc(asUser('caregiver-a'), 'invitations', code),
+            createTestInvitation()
+        )
+    );
+
+    return redeemTestInvitation(
+        asUser(uid),
+        uid,
+        'family',
+        { code }
+    );
+}
+
+// 219
+test('Subscription: caregiver can read own plan', async () => {
+    await assertSucceeds(
+        getDoc(doc(asUser('caregiver-a'),
+            'subscriptions', 'caregiver-a'))
+    );
+});
+
+// 220
+test('Subscription: caregiver cannot read another plan', async () => {
+    await assertFails(
+        getDoc(doc(asUser('caregiver-b'),
+            'subscriptions', 'caregiver-a'))
+    );
+});
+
+// 221
+test('Subscription: family cannot read caregiver plan', async () => {
+    await assertFails(
+        getDoc(doc(asUser('family-a'),
+            'subscriptions', 'caregiver-a'))
+    );
+});
+
+// 222
+test('Subscription: caregiver cannot activate own premium', async () => {
+    await assertFails(
+        setDoc(doc(asUser('caregiver-b'),
+            'subscriptions', 'caregiver-b'), {
+            plan: 'premium',
+            status: 'active',
+            expiresAt: Timestamp.fromMillis(
+                Date.now() + 86400000
+            ),
+        })
+    );
+});
+
+// 223
+test('Subscription: caregiver cannot extend premium expiry', async () => {
+    await assertFails(
+        updateDoc(doc(asUser('caregiver-a'),
+            'subscriptions', 'caregiver-a'), {
+            expiresAt: Timestamp.fromMillis(
+                Date.now() + 365 * 86400000
+            ),
+        })
+    );
+});
+
+// 224
+test('Subscription: caregiver cannot delete own plan', async () => {
+    await assertFails(
+        deleteDoc(doc(asUser('caregiver-a'),
+            'subscriptions', 'caregiver-a'))
+    );
+});
+
+// 225
+test('Subscription: caregiver cannot list subscriptions', async () => {
+    await assertFails(
+        getDocs(collection(asUser('caregiver-a'),
+            'subscriptions'))
+    );
+});
+
+// 226
+test('Subscription: free caregiver can create first senior', async () => {
+    const uid = 'sub-free-new';
+    const db = await subRegisterCaregiver(uid);
+
+    await assertSucceeds(
+        createSeniorProfile(db, 'sub-free-first', uid)
+    );
+
+    await subCheckQuota(uid, 1);
+});
+
+// 227
+test('Subscription: free caregiver cannot create second senior', async () => {
+    await assertFails(
+        createSeniorProfile(
+            asUser('caregiver-b'),
+            'sub-free-second',
+            'caregiver-b'
+        )
+    );
+
+    await subCheckQuota('caregiver-b', 1);
+});
+
+// 228
+test('Subscription: premium caregiver maximum is ten seniors', async () => {
+    const uid = 'caregiver-a';
+    const db = asUser(uid);
+
+    for (let i = 2; i <= 10; i++) {
+        await assertSucceeds(
+            createSeniorProfile(db, `sub-premium-${i}`, uid)
+        );
+    }
+
+    await subCheckQuota(uid, 10);
+
+    await assertFails(
+        createSeniorProfile(db, 'sub-premium-11', uid)
+    );
+
+    await subCheckQuota(uid, 10);
+});
+
+// 229
+test('Subscription: expired premium applies free senior limit', async () => {
+    await subSetPlan('caregiver-a', 'premium', 'active', true);
+
+    await assertFails(
+        createSeniorProfile(
+            asUser('caregiver-a'),
+            'sub-expired-extra',
+            'caregiver-a'
+        )
+    );
+});
+
+// 230
+test('Subscription: inactive premium applies free senior limit', async () => {
+    await subSetPlan('caregiver-a', 'premium', 'inactive');
+
+    await assertFails(
+        createSeniorProfile(
+            asUser('caregiver-a'),
+            'sub-inactive-extra',
+            'caregiver-a'
+        )
+    );
+});
+
+// 231
+test('Subscription: archived senior still consumes quota', async () => {
+    const db = asUser('caregiver-b');
+
+    await assertSucceeds(
+        updateDoc(doc(db, 'seniors', 'senior-profile-b'), {
+            archived: true,
+            archivedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+        })
+    );
+
+    await assertFails(
+        createSeniorProfile(
+            db, 'sub-archive-bypass', 'caregiver-b'
+        )
+    );
+
+    await subCheckQuota('caregiver-b', 1);
+});
+
+// 232
+test('Subscription: caregiver cannot reset senior quota', async () => {
+    await assertFails(
+        updateDoc(doc(asUser('caregiver-a'),
+            'senior_quotas', 'caregiver-a'), {
+            count: 0,
+            lastSeniorId: null,
+        })
+    );
+});
+
+// 233
+test('Subscription: caregiver cannot delete senior quota', async () => {
+    await assertFails(
+        deleteDoc(doc(asUser('caregiver-a'),
+            'senior_quotas', 'caregiver-a'))
+    );
+});
+
+// 234
+test('Subscription: quota increment without senior is denied', async () => {
+    await assertFails(
+        updateDoc(doc(asUser('caregiver-a'),
+            'senior_quotas', 'caregiver-a'), {
+            count: increment(1),
+            lastSeniorId: 'nonexistent-senior',
+        })
+    );
+});
+
+// 235
+test('Subscription: senior creation without quota is denied', async () => {
+    await assertFails(
+        createSeniorProfile(
+            asUser('caregiver-a'),
+            'sub-missing-quota',
+            'caregiver-a',
+            true
+        )
+    );
+});
+
+// 236
+test('Subscription: caregiver registration without quota is denied', async () => {
+    const uid = 'sub-registration-bypass';
+
+    await assertFails(
+        setDoc(doc(asUser(uid), 'users', uid), {
+            displayName: 'Quota Bypass',
+            accountType: 'caregiver',
+            createdAt: serverTimestamp(),
+        })
+    );
+});
+
+// 237
+test('Subscription: simultaneous requests cannot exceed free limit', async () => {
+    const uid = 'sub-concurrent';
+    const db = await subRegisterCaregiver(uid);
+
+    const results = await Promise.allSettled([
+        createSeniorProfile(db, 'sub-concurrent-a', uid),
+        createSeniorProfile(db, 'sub-concurrent-b', uid),
+    ]);
+
+    assert.equal(
+        results.filter(r => r.status === 'fulfilled').length,
+        1
+    );
+
+    assert.equal(
+        results.filter(r => r.status === 'rejected').length,
+        1
+    );
+
+    assert.equal(
+        results.find(r => r.status === 'rejected').reason.code,
+        'permission-denied'
+    );
+
+    await subCheckQuota(uid, 1);
+});
+
+// 238
+test('Subscription: rejected senior batch leaves no partial records', async () => {
+    const uid = 'caregiver-b';
+    const seniorId = 'sub-rejected-batch';
+
+    await assertFails(
+        createSeniorProfile(asUser(uid), seniorId, uid)
+    );
+
+    await testEnv.withSecurityRulesDisabled(async context => {
+        const db = context.firestore();
+
+        const refs = [
+            doc(db, 'seniors', seniorId),
+            doc(db, 'seniors', seniorId, 'members', uid),
+            doc(db, 'users', uid, 'memberships', seniorId),
+            doc(db, 'family_quotas', seniorId),
+        ];
+
+        for (const ref of refs) {
+            assert.equal((await getDoc(ref)).exists(), false);
+        }
+    });
+
+    await subCheckQuota(uid, 1);
+});
+
+// 239
+test('Subscription: free caregiver can link first family member', async () => {
+    await assertSucceeds(
+        setDoc(
+            doc(asUser('caregiver-b'), 'invitations', INVITE_CODE),
+            createTestInvitation({
+                seniorId: 'senior-profile-b',
+                createdBy: 'caregiver-b',
+            })
+        )
+    );
+
+    await assertSucceeds(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'family',
+            { seniorId: 'senior-profile-b' }
+        )
+    );
+
+    const quota = await assertSucceeds(
+        getDoc(doc(asUser('caregiver-b'),
+            'family_quotas', 'senior-profile-b'))
+    );
+
+    assert.equal(quota.data().count, 1);
+});
+
+// 240
+test('Subscription: free caregiver cannot link second family member', async () => {
+    await subSetPlan('caregiver-a', 'free');
+
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(asUser('family-b'), 'family-b')
+    );
+});
+
+// 241
+test('Subscription: premium family maximum is five members', async () => {
+    for (let i = 2; i <= 5; i++) {
+        await assertSucceeds(
+            subJoinFamily(`sub-family-${i}`, i)
+        );
+    }
+
+    await assertFails(
+        subJoinFamily('sub-family-6', 6)
+    );
+
+    const quota = await assertSucceeds(
+        getDoc(doc(asUser('caregiver-a'),
+            'family_quotas', 'senior-profile-a'))
+    );
+
+    assert.equal(quota.data().count, 5);
+});
+
+// 242
+test('Subscription: family redemption without quota is denied', async () => {
+    await generateTestInvitation();
+
+    await assertFails(
+        redeemTestInvitation(
+            asUser('family-b'),
+            'family-b',
+            'family',
+            { omitQuota: true }
+        )
+    );
+});
+
+// 243
+test('Subscription: expired premium preserves medication access', async () => {
+    await subSetPlan('caregiver-a', 'premium', 'active', true);
+
+    for (const uid of ['caregiver-a', 'family-a', 'senior-a']) {
+        await assertSucceeds(
+            getDoc(doc(asUser(uid),
+                'seniors', 'senior-profile-a',
+                'medicines', 'medicine-a'))
+        );
+
+        await assertSucceeds(
+            getDoc(doseRef(asUser(uid), 'dose-pending'))
+        );
+    }
+
+    await assertSucceeds(
+        updateDoc(
+            doseRef(asUser('senior-a'), 'dose-pending'),
+            markTestDoseTaken('senior-a')
+        )
+    );
+});

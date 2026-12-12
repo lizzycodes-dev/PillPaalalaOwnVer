@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../subscription/subscription_screen.dart';
 import '../../models/invitation.dart';
 import '../../services/invitation_service.dart';
 
@@ -52,12 +53,39 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
       setState(() {
         _invitation = invitation;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
 
-      setState(() {
-        _error = _l10n.inviteUi000;
-      });
+      if (e.toString().contains('SUBSCRIPTION_FAMILY_LIMIT')) {
+        final upgrade = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(_l10n.subFamilyLimit),
+            content: Text(_l10n.subFamilyLimitMessage),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(_l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(_l10n.subViewPlans),
+              ),
+            ],
+          ),
+        );
+
+        if (upgrade == true && mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+          );
+        }
+      } else {
+        setState(() {
+          _error = _l10n.inviteUi000;
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -142,37 +170,47 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
     final invitation = _invitation;
 
     return Scaffold(
-      backgroundColor: Color(0xFFF6F8F5),
+      backgroundColor: const Color(0xFFF6F8F5),
       appBar: AppBar(title: Text(_l10n.inviteUi009)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: 600),
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Icon(Icons.person_add_alt_1, size: 64, color: _primaryColor),
-                SizedBox(height: 16),
+                const Icon(
+                  Icons.person_add_alt_1,
+                  size: 64,
+                  color: _primaryColor,
+                ),
+                const SizedBox(height: 16),
 
                 Text(
                   _l10n.inviteMsg00(widget.seniorName),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
 
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
 
                 Text(_l10n.inviteUi010, textAlign: TextAlign.center),
 
-                SizedBox(height: 24),
+                const SizedBox(height: 24),
 
                 if (invitation == null) ...[
                   Text(
                     _l10n.inviteUi011,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
 
                   _roleCard(
                     role: 'family',
@@ -181,7 +219,7 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
                     icon: Icons.people_outline,
                   ),
 
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
 
                   _roleCard(
                     role: 'senior',
@@ -190,14 +228,14 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
                     icon: Icons.person_outline,
                   ),
 
-                  SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
                   FilledButton.icon(
                     onPressed: _busy ? null : _generate,
                     style: FilledButton.styleFrom(
-                      minimumSize: Size(double.infinity, 56),
+                      minimumSize: const Size(double.infinity, 56),
                     ),
-                    icon: Icon(Icons.vpn_key_outlined),
+                    icon: const Icon(Icons.vpn_key_outlined),
                     label: Text(_l10n.inviteUi016),
                   ),
                 ] else ...[
@@ -205,41 +243,41 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
                 ],
 
                 if (_busy) ...[
-                  SizedBox(height: 20),
-                  Center(child: CircularProgressIndicator()),
+                  const SizedBox(height: 20),
+                  const Center(child: CircularProgressIndicator()),
                 ],
 
                 if (_error != null) ...[
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   Text(
                     _error!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.red),
+                    style: const TextStyle(color: Colors.red),
                   ),
                 ],
 
-                SizedBox(height: 24),
+                const SizedBox(height: 24),
 
                 Card(
                   child: Padding(
-                    padding: EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           _l10n.inviteUi017,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                           ),
                         ),
-                        SizedBox(height: 12),
+                        const SizedBox(height: 12),
                         Text(_l10n.inviteUi018),
-                        SizedBox(height: 6),
+                        const SizedBox(height: 6),
                         Text(_l10n.inviteUi019),
-                        SizedBox(height: 6),
+                        const SizedBox(height: 6),
                         Text(_l10n.inviteUi020),
-                        SizedBox(height: 6),
+                        const SizedBox(height: 6),
                         Text(_l10n.inviteUi021),
                       ],
                     ),
@@ -262,7 +300,7 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
     final selected = _role == role;
 
     return Card(
-      color: selected ? Color(0xFFCCFBF1) : Colors.white,
+      color: selected ? const Color(0xFFCCFBF1) : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
@@ -273,7 +311,7 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         leading: Icon(icon, size: 32, color: _primaryColor),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(description),
         trailing: Icon(
           selected ? Icons.check_circle : Icons.radio_button_unchecked,
@@ -293,16 +331,20 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(Icons.check_circle_outline, size: 48, color: _primaryColor),
+            const Icon(
+              Icons.check_circle_outline,
+              size: 48,
+              color: _primaryColor,
+            ),
 
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
 
             Text(
               _l10n.inviteUi022,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
 
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
 
             Text(
               _l10n.inviteMsg01(
@@ -312,19 +354,19 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
               ),
             ),
 
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
 
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Color(0xFFCCFBF1),
+                color: const Color(0xFFCCFBF1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: SelectableText(
                 invitation.code,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 2,
@@ -333,34 +375,34 @@ class _GenerateInvitationScreenState extends State<GenerateInvitationScreen> {
               ),
             ),
 
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
 
             Text(_l10n.inviteMsg02(expiry), textAlign: TextAlign.center),
 
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
 
             FilledButton.icon(
               onPressed: _busy ? null : _copyCode,
               style: FilledButton.styleFrom(
-                minimumSize: Size(double.infinity, 52),
+                minimumSize: const Size(double.infinity, 52),
               ),
-              icon: Icon(Icons.copy),
+              icon: const Icon(Icons.copy),
               label: Text(_l10n.inviteUi023),
             ),
 
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
 
             OutlinedButton.icon(
               onPressed: _busy ? null : _revoke,
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.red,
-                minimumSize: Size(double.infinity, 52),
+                minimumSize: const Size(double.infinity, 52),
               ),
-              icon: Icon(Icons.cancel_outlined),
+              icon: const Icon(Icons.cancel_outlined),
               label: Text(_l10n.inviteUi024),
             ),
 
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
 
             TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),

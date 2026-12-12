@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import 'subscription_service.dart';
 import '../models/app_user.dart';
 import '../models/reminder_settings.dart';
 import '../models/dose.dart';
@@ -38,6 +39,11 @@ class FirestoreService {
 
     if (name.trim().isEmpty) {
       throw Exception('Senior name is required.');
+    }
+    final subscriptionService = SubscriptionService();
+
+    if (!await subscriptionService.canCreateSenior()) {
+      throw StateError('SUBSCRIPTION_SENIOR_LIMIT');
     }
 
     final now = DateTime.now();
@@ -77,6 +83,16 @@ class FirestoreService {
         'joinedAt': Timestamp.fromDate(now),
       },
     );
+
+    batch.update(_db.collection('senior_quotas').doc(user.uid), {
+      'count': FieldValue.increment(1),
+      'lastSeniorId': seniorRef.id,
+    });
+
+    batch.set(_db.collection('family_quotas').doc(seniorRef.id), {
+      'count': 0,
+      'lastMemberUid': null,
+    });
 
     await batch.commit();
 

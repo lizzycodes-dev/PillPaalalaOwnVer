@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'subscription_service.dart';
 import '../models/invitation.dart';
 
 class InvitationService {
@@ -74,6 +75,14 @@ class InvitationService {
       throw StateError('Cannot invite users to an archived profile.');
     }
 
+    if (role == 'family') {
+      final subscriptionService = SubscriptionService();
+
+      if (!await subscriptionService.canInviteFamily(seniorId)) {
+        throw StateError('SUBSCRIPTION_FAMILY_LIMIT');
+      }
+    }
+
     final code = _generateCode();
 
     final expiresAt = DateTime.now().add(invitationLifetime);
@@ -105,7 +114,7 @@ class InvitationService {
     final code = _normalizeCode(input);
 
     if (!RegExp(r'^[A-F0-9]{32}$').hasMatch(code)) {
-      throw FormatException('Please enter a valid invitation code.');
+      throw const FormatException('Please enter a valid invitation code.');
     }
 
     final userRef = _db.collection('users').doc(user.uid);
@@ -187,6 +196,13 @@ class InvitationService {
         'usedBy': user.uid,
         'usedAt': FieldValue.serverTimestamp(),
       });
+
+      if (invitation.role == 'family') {
+        transaction.update(
+          _db.collection('family_quotas').doc(invitation.seniorId),
+          {'count': FieldValue.increment(1), 'lastMemberUid': user.uid},
+        );
+      }
 
       return invitation.seniorId;
     });

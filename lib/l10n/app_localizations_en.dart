@@ -1507,4 +1507,138 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authUi33 =>
       'Unable to initialize PillPaalala.\nPlease check the application logs.';
+
+  @override
+  String get subTitle => 'Subscription';
+
+  @override
+  String get subCheckout => 'Simulated Checkout';
+
+  @override
+  String get subDemoNotice =>
+      'This is a demonstration. No real money will be charged.';
+
+  @override
+  String get subAdminNotice =>
+      'Premium access must be activated by the system administrator.';
+
+  @override
+  String get subFinishDemo => 'Finish Demo';
+
+  @override
+  String get subCurrentPlan => 'Current Plan';
+
+  @override
+  String get subUpgrade => 'Upgrade to Premium';
+
+  @override
+  String get subFreePlan => 'Free Plan';
+
+  @override
+  String get subPremiumPlan => 'Premium Plan';
+
+  @override
+  String get subYourSubscription => 'Your Subscription';
+
+  @override
+  String get subExpired => 'Premium subscription expired';
+
+  @override
+  String get subActive => 'Status: Active';
+
+  @override
+  String get subNoPaid => 'No active paid subscription';
+
+  @override
+  String subExpiration(String date) {
+    return 'Expiration: $date';
+  }
+
+  @override
+  String get subLoadError => 'Unable to load subscription.';
+
+  @override
+  String get subChoosePlan => 'Choose Your Plan';
+
+  @override
+  String get subIntroduction =>
+      'Manage your loved ones with the plan that suits your needs.';
+
+  @override
+  String get subFree => 'Free';
+
+  @override
+  String get subPremium => 'Premium';
+
+  @override
+  String get subFreePrice => '₱0 / month';
+
+  @override
+  String get subPremiumPrice => '₱99 / month';
+
+  @override
+  String get subFreeDescription => 'For individual households';
+
+  @override
+  String get subPremiumDescription => 'For caregivers and larger families';
+
+  @override
+  String get subOneSenior => '1 senior profile';
+
+  @override
+  String get subOneFamily => '1 family member per senior';
+
+  @override
+  String get subUnlimitedMedicines => 'Unlimited medicines';
+
+  @override
+  String get subAutomaticAlarms => 'Automatic medication alarms';
+
+  @override
+  String get subSnooze => '10-minute snooze';
+
+  @override
+  String get subHistory => 'Medication history';
+
+  @override
+  String get subMultilingual => 'Multilingual support';
+
+  @override
+  String get subAccessibility => 'Accessibility settings';
+
+  @override
+  String get subTenSeniors => 'Up to 10 senior profiles';
+
+  @override
+  String get subFiveFamily => 'Up to 5 family members per senior';
+
+  @override
+  String get subAllFreeFeatures => 'All Free plan features';
+
+  @override
+  String get subPreserveRecords =>
+      'Your medication schedules, alarms and existing records remain available even when your subscription expires.';
+
+  @override
+  String get subSeniorLimit => 'Senior Profile Limit';
+
+  @override
+  String get subSeniorLimitMessage =>
+      'You have reached the senior profile limit of your current subscription. Upgrade to Premium to manage more seniors.';
+
+  @override
+  String get subFamilyLimit => 'Family Member Limit';
+
+  @override
+  String get subFamilyLimitMessage =>
+      'You have reached the family member limit of your current subscription. Upgrade to Premium to invite more family members.';
+
+  @override
+  String get subViewPlans => 'View Plans';
+
+  @override
+  String get subPlans => 'Subscription Plans';
+
+  @override
+  String get subManagePlan => 'Manage your subscription';
 }

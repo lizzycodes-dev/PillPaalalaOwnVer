@@ -2823,6 +2823,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to initialize PillPaalala.\nPlease check the application logs.'**
   String get authUi33;
+
+  /// No description provided for @subTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get subTitle;
+
+  /// No description provided for @subCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated Checkout'**
+  String get subCheckout;
+
+  /// No description provided for @subDemoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a demonstration. No real money will be charged.'**
+  String get subDemoNotice;
+
+  /// No description provided for @subAdminNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium access must be activated by the system administrator.'**
+  String get subAdminNotice;
+
+  /// No description provided for @subFinishDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish Demo'**
+  String get subFinishDemo;
+
+  /// No description provided for @subCurrentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Plan'**
+  String get subCurrentPlan;
+
+  /// No description provided for @subUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Premium'**
+  String get subUpgrade;
+
+  /// No description provided for @subFreePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Plan'**
+  String get subFreePlan;
+
+  /// No description provided for @subPremiumPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium Plan'**
+  String get subPremiumPlan;
+
+  /// No description provided for @subYourSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Subscription'**
+  String get subYourSubscription;
+
+  /// No description provided for @subExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium subscription expired'**
+  String get subExpired;
+
+  /// No description provided for @subActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: Active'**
+  String get subActive;
+
+  /// No description provided for @subNoPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'No active paid subscription'**
+  String get subNoPaid;
+
+  /// No description provided for @subExpiration.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiration: {date}'**
+  String subExpiration(String date);
+
+  /// No description provided for @subLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load subscription.'**
+  String get subLoadError;
+
+  /// No description provided for @subChoosePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Your Plan'**
+  String get subChoosePlan;
+
+  /// No description provided for @subIntroduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your loved ones with the plan that suits your needs.'**
+  String get subIntroduction;
+
+  /// No description provided for @subFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get subFree;
+
+  /// No description provided for @subPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get subPremium;
+
+  /// No description provided for @subFreePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'₱0 / month'**
+  String get subFreePrice;
+
+  /// No description provided for @subPremiumPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'₱99 / month'**
+  String get subPremiumPrice;
+
+  /// No description provided for @subFreeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'For individual households'**
+  String get subFreeDescription;
+
+  /// No description provided for @subPremiumDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'For caregivers and larger families'**
+  String get subPremiumDescription;
+
+  /// No description provided for @subOneSenior.
+  ///
+  /// In en, this message translates to:
+  /// **'1 senior profile'**
+  String get subOneSenior;
+
+  /// No description provided for @subOneFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'1 family member per senior'**
+  String get subOneFamily;
+
+  /// No description provided for @subUnlimitedMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited medicines'**
+  String get subUnlimitedMedicines;
+
+  /// No description provided for @subAutomaticAlarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic medication alarms'**
+  String get subAutomaticAlarms;
+
+  /// No description provided for @subSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'10-minute snooze'**
+  String get subSnooze;
+
+  /// No description provided for @subHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Medication history'**
+  String get subHistory;
+
+  /// No description provided for @subMultilingual.
+  ///
+  /// In en, this message translates to:
+  /// **'Multilingual support'**
+  String get subMultilingual;
+
+  /// No description provided for @subAccessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility settings'**
+  String get subAccessibility;
+
+  /// No description provided for @subTenSeniors.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 10 senior profiles'**
+  String get subTenSeniors;
+
+  /// No description provided for @subFiveFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 5 family members per senior'**
+  String get subFiveFamily;
+
+  /// No description provided for @subAllFreeFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'All Free plan features'**
+  String get subAllFreeFeatures;
+
+  /// No description provided for @subPreserveRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Your medication schedules, alarms and existing records remain available even when your subscription expires.'**
+  String get subPreserveRecords;
+
+  /// No description provided for @subSeniorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Senior Profile Limit'**
+  String get subSeniorLimit;
+
+  /// No description provided for @subSeniorLimitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the senior profile limit of your current subscription. Upgrade to Premium to manage more seniors.'**
+  String get subSeniorLimitMessage;
+
+  /// No description provided for @subFamilyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Member Limit'**
+  String get subFamilyLimit;
+
+  /// No description provided for @subFamilyLimitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the family member limit of your current subscription. Upgrade to Premium to invite more family members.'**
+  String get subFamilyLimitMessage;
+
+  /// No description provided for @subViewPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'View Plans'**
+  String get subViewPlans;
+
+  /// No description provided for @subPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription Plans'**
+  String get subPlans;
+
+  /// No description provided for @subManagePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your subscription'**
+  String get subManagePlan;
 }
 
 class _AppLocalizationsDelegate

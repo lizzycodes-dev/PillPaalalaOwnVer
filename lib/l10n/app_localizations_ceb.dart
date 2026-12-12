@@ -1513,4 +1513,138 @@ class AppLocalizationsCeb extends AppLocalizations {
   @override
   String get authUi33 =>
       'Dili masugdan ang PillPaalala.\nSusihon ang application logs.';
+
+  @override
+  String get subTitle => 'Subscription';
+
+  @override
+  String get subCheckout => 'Demo sa Pagbayad';
+
+  @override
+  String get subDemoNotice => 'Demo lamang kini. Walay tinuod nga bayranan.';
+
+  @override
+  String get subAdminNotice =>
+      'Ang Premium kinahanglan i-activate sa administrator.';
+
+  @override
+  String get subFinishDemo => 'Humanon ang Demo';
+
+  @override
+  String get subCurrentPlan => 'Kasamtangang Plano';
+
+  @override
+  String get subUpgrade => 'Mag-upgrade sa Premium';
+
+  @override
+  String get subFreePlan => 'Libreng Plano';
+
+  @override
+  String get subPremiumPlan => 'Premium nga Plano';
+
+  @override
+  String get subYourSubscription => 'Imong Subscription';
+
+  @override
+  String get subExpired => 'Na-expire na ang Premium subscription';
+
+  @override
+  String get subActive => 'Status: Aktibo';
+
+  @override
+  String get subNoPaid => 'Walay aktibong bayad nga subscription';
+
+  @override
+  String subExpiration(String date) {
+    return 'Petsa sa Pag-expire: $date';
+  }
+
+  @override
+  String get subLoadError => 'Dili ma-load ang subscription.';
+
+  @override
+  String get subChoosePlan => 'Pilia ang Imong Plano';
+
+  @override
+  String get subIntroduction =>
+      'Atimana ang imong mga minahal gamit ang plano nga angay sa imong panginahanglan.';
+
+  @override
+  String get subFree => 'Libre';
+
+  @override
+  String get subPremium => 'Premium';
+
+  @override
+  String get subFreePrice => '₱0 / bulan';
+
+  @override
+  String get subPremiumPrice => '₱99 / bulan';
+
+  @override
+  String get subFreeDescription => 'Para sa tagsa-tagsa ka panimalay';
+
+  @override
+  String get subPremiumDescription =>
+      'Para sa mga tig-atiman ug mas dagkong pamilya';
+
+  @override
+  String get subOneSenior => '1 ka profile sa senior';
+
+  @override
+  String get subOneFamily => '1 ka miyembro sa pamilya matag senior';
+
+  @override
+  String get subUnlimitedMedicines => 'Walay limitasyon sa tambal';
+
+  @override
+  String get subAutomaticAlarms => 'Awtomatikong alarma sa tambal';
+
+  @override
+  String get subSnooze => '10 minutos nga snooze';
+
+  @override
+  String get subHistory => 'Kasaysayan sa pag-inom sa tambal';
+
+  @override
+  String get subMultilingual => 'Suporta sa lain-laing pinulongan';
+
+  @override
+  String get subAccessibility => 'Mga setting sa accessibility';
+
+  @override
+  String get subTenSeniors => 'Hangtod 10 ka profile sa senior';
+
+  @override
+  String get subFiveFamily => 'Hangtod 5 ka miyembro sa pamilya matag senior';
+
+  @override
+  String get subAllFreeFeatures => 'Tanang feature sa libreng plano';
+
+  @override
+  String get subPreserveRecords =>
+      'Magamit gihapon ang imong mga iskedyul sa tambal, alarma ug mga rekord bisan ma-expire ang subscription.';
+
+  @override
+  String get subSeniorLimit => 'Limitasyon sa Profile sa Senior';
+
+  @override
+  String get subSeniorLimitMessage =>
+      'Naabot na nimo ang limitasyon sa mga senior profile sa imong plano. Mag-upgrade sa Premium aron makaatiman og dugang nga senior.';
+
+  @override
+  String get subFamilyLimit => 'Limitasyon sa Miyembro sa Pamilya';
+
+  @override
+  String get subFamilyLimitMessage =>
+      'Naabot na nimo ang limitasyon sa mga miyembro sa pamilya sa imong plano. Mag-upgrade sa Premium aron maka-imbitar pa.';
+
+  @override
+  String get subViewPlans => 'Tan-awa ang mga Plano';
+
+  @override
+  String get subPlans => 'Mga Plano sa Subscription';
+
+  @override
+  String get subManagePlan => 'Dumalaa ang imong subscription';
 }

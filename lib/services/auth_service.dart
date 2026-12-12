@@ -47,7 +47,18 @@ class AuthService {
     );
 
     try {
-      await _db.collection('users').doc(user.uid).set(appUser.toMap());
+      final batch = _db.batch();
+
+      batch.set(_db.collection('users').doc(user.uid), appUser.toMap());
+
+      if (accountType == AppUser.caregiverType) {
+        batch.set(_db.collection('senior_quotas').doc(user.uid), {
+          'count': 0,
+          'lastSeniorId': null,
+        });
+      }
+
+      await batch.commit();
 
       await user.updateDisplayName(name.trim());
 

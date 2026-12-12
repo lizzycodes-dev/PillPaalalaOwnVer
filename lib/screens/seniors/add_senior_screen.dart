@@ -2,6 +2,7 @@ import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 
+import '../subscription/subscription_screen.dart';
 import '../../services/firestore_service.dart';
 
 class AddSeniorScreen extends StatefulWidget {
@@ -57,9 +58,36 @@ class _AddSeniorScreenState extends State<AddSeniorScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_l10n.mgmtMessage18(e.toString()))),
-      );
+      if (e.toString().contains('SUBSCRIPTION_SENIOR_LIMIT')) {
+        final upgrade = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(_l10n.subSeniorLimit),
+            content: Text(_l10n.subSeniorLimitMessage),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(_l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(_l10n.subViewPlans),
+              ),
+            ],
+          ),
+        );
+
+        if (upgrade == true && mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_l10n.mgmtMessage18(e.toString()))),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);

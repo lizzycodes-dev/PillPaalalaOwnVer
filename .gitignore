@@ -81,3 +81,7 @@ firebase-export-*/
 
 # Android local configuration
 /android/local.properties
+# Firebase Admin migration
+scripts/node_modules/
+scripts/serviceAccountKey.json
+scripts/*-firebase-adminsdk-*.json

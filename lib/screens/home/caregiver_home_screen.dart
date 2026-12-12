@@ -3,6 +3,7 @@ import '../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../subscription/subscription_screen.dart';
 import '../../models/membership.dart';
 import '../../providers/membership_provider.dart';
 import '../seniors/seniors_list_screen.dart';
@@ -39,6 +40,16 @@ class CaregiverHomeScreen extends StatelessWidget {
         title: const Text('PillPaalala'),
         actions: [
           const SyncIndicator(),
+          IconButton(
+            icon: const Icon(Icons.workspace_premium_outlined),
+            tooltip: l10n.subTitle,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+              );
+            },
+          ),
           IconButton(
             onPressed: onLogout,
             icon: const Icon(Icons.logout),
